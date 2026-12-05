@@ -1,0 +1,21 @@
+# Normalize line endings across Windows, macOS, and Linux
+* text=auto eol=lf
+
+# Windows batch & wrapper scripts must keep CRLF
+*.cmd text eol=crlf
+*.bat text eol=crlf
+
+# Unix shell & Maven wrapper scripts must keep LF
+*.sh text eol=lf
+mvnw text eol=lf
+
+# Binary assets
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.webp binary
+*.pdf binary
+*.jar binary
+*.zip binary

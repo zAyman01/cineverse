@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CineVerse — Phase 0 Foundation</title>
+  <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body>
+  <div class="backdrop-glow" aria-hidden="true"></div>
+
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark">CV</span>
+      <div>
+        <div class="brand-name">CineVerse</div>
+        <div class="brand-tag">Smart Cinema &amp; Design Patterns Studio</div>
+      </div>
+    </div>
+
+    <div class="status-pill" id="health-pill" role="status" aria-live="polite">
+      <span class="status-dot" id="status-dot"></span>
+      <span id="status-text">Checking Java backend...</span>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <span class="eyebrow">PHASE 0 &bull; REPOSITORY &amp; ARCHITECTURE READY</span>
+      <h1>Next-Gen Movie Ticket Booking Powered by 7 GoF Design Patterns</h1>
+      <p class="hero-copy">
+        Built in pure Java 17+ with a lightweight embedded HTTP server and modern Web UI — zero Swing,
+        zero Node build step, and seamless cross-IDE support for IntelliJ IDEA &amp; Apache NetBeans.
+      </p>
+
+      <div class="telemetry-bar" id="telemetry-bar">
+        <div class="telemetry-item">
+          <span class="telemetry-label">Phase</span>
+          <strong id="phase-value">Loading...</strong>
+        </div>
+        <div class="telemetry-item">
+          <span class="telemetry-label">Java Runtime</span>
+          <strong id="java-value">Loading...</strong>
+        </div>
+        <div class="telemetry-item">
+          <span class="telemetry-label">Patterns Blueprint</span>
+          <strong id="pattern-count">7 GoF Patterns</strong>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="section-header">
+        <h2>Design Patterns Architecture</h2>
+        <p>Mandatory Singleton &amp; Factory pairs plus 5 supporting patterns for real-world cinema workflows.</p>
+      </div>
+      <div class="pattern-grid" id="pattern-grid">
+        <div class="loading-card">Fetching live blueprint from <code>/api/health</code>...</div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="section-header">
+        <h2>Implementation Roadmap</h2>
+        <p>Incremental phases designed for a 3–5 student engineering team.</p>
+      </div>
+      <div class="roadmap-grid">
+        <article class="roadmap-card active">
+          <span class="phase-badge">Phase 0 &bull; Complete</span>
+          <h3>Repo, Cross-IDE &amp; Bootstrap</h3>
+          <p>Maven setup, IntelliJ + NetBeans actions, package skeleton, smoke tests, and live Web UI shell.</p>
+        </article>
+        <article class="roadmap-card">
+          <span class="phase-badge">Phase 1</span>
+          <h3>Singletons &amp; Factories</h3>
+          <p><code>MovieFactory</code>, <code>TheaterFactory</code>, <code>TicketBookingSystem</code>, and <code>SessionManager</code>.</p>
+        </article>
+        <article class="roadmap-card">
+          <span class="phase-badge">Phase 2</span>
+          <h3>State, Strategy, Decorator &amp; Builder</h3>
+          <p>Timed seat locks, dynamic pricing &amp; payments, ticket add-ons, and fluent booking assembly.</p>
+        </article>
+        <article class="roadmap-card">
+          <span class="phase-badge">Phase 3</span>
+          <h3>Observer &amp; Pattern Trace</h3>
+          <p>Real-time seat sync, waitlist notifications, audit logs, and live pattern execution tracing.</p>
+        </article>
+        <article class="roadmap-card">
+          <span class="phase-badge">Phase 4</span>
+          <h3>Full REST API &amp; Interactive Cinema UI</h3>
+          <p>Interactive seat map, personalized recommendations, checkout drawer, and Admin Analytics view.</p>
+        </article>
+        <article class="roadmap-card">
+          <span class="phase-badge">Phase 5</span>
+          <h3>Verification &amp; NetBeans ZIP Export</h3>
+          <p>Full unit/integration suite, oral defense rehearsal, and final NetBeans project export.</p>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <span>CineVerse &bull; Movie Ticket Booking System</span>
+    <span>Java 17+ &bull; Maven &bull; IntelliJ &amp; NetBeans Ready</span>
+  </footer>
+
+  <script type="module" src="/js/app.js"></script>
+</body>
+</html>

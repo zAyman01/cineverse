@@ -1,0 +1,42 @@
+# Maven build artifacts
+target/
+pom.xml.tag
+pom.xml.releaseBackup
+pom.xml.versionsBackup
+pom.xml.next
+release.properties
+dependency-reduced-pom.xml
+buildNumber.properties
+.mvn/timing.properties
+!/.mvn/wrapper/maven-wrapper.properties
+
+# IntelliJ IDEA (machine-local files)
+.idea/
+*.iml
+*.iws
+*.ipr
+out/
+
+# Apache NetBeans (machine-local files; nbactions.xml is intentionally tracked)
+nb-configuration.xml
+nbproject/private/
+nbbuild/
+dist/
+nbdist/
+.nb-gradle/
+
+# VS Code & other editors
+.vscode/
+*.swp
+*.swo
+*~
+
+# OS metadata
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Runtime logs & local generated data
+*.log
+logs/
+data/*.json
