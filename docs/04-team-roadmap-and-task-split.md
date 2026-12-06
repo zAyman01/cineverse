@@ -36,15 +36,17 @@ Because every student is evaluated **individually** during the oral defense (*"Ù
 | **Student 2** | `MovieFactory`, `TheaterFactory`, `PricingStrategy`, `PaymentStrategy`, `TicketDecorator` | **Factory Method (x2)** + **Strategy** + **Decorator** |
 | **Student 3** | `SessionManager`, `UserPreferences`, `BookingEventManager` (+3 Observers), `CineVerseServer` REST/SSE & Web UI | **Singleton (#2)** + **Observer** |
 
-### Option C: 5-Student Team
+### Option C: 5-Student Team (Active CineVerse Allocation)
 
-| Member | Primary Ownership | Design Patterns Owned |
-|--------|-------------------|-----------------------|
-| **Student 1** | `TicketBookingSystem`, `Showtime`, `Seat`, `SeatState` (`Available`, `Held`, `Booked`) | **Singleton (#1)** + **State** |
-| **Student 2** | `Movie` hierarchy, `MovieFactory`, `TheaterHall` hierarchy, `TheaterFactory`, `SeedDataLoader` | **Factory Method (x2)** |
-| **Student 3** | `PricingStrategy` (5), `PaymentStrategy` (3), `TicketDecorator` (5 add-ons), `BookingBuilder`, `Booking` | **Strategy** + **Decorator** + **Builder** |
-| **Student 4** | `SessionManager`, `User`, `UserPreferences`, `BookingEventManager`, 3 Observers | **Singleton (#2)** + **Observer** |
-| **Student 5** | `CineVerseServer` REST/SSE routes, `PatternTraceLogger`, Web UI (Seat Map, Checkout, Admin, Live Pattern Inspector) & integration tests | Cross-cutting integration across all **7 Patterns** |
+Every team member owns **2 GoF pattern implementations**, dedicated **JUnit 5 unit tests**, **REST API routes**, and a **Web UI ES module** so individual oral-defense ownership is completely balanced:
+
+| Member (GitHub) | Primary Ownership | Design Patterns Owned | UI / API Slice |
+|-----------------|-------------------|-----------------------|----------------|
+| **`@zAyman01` (Tech Lead)** | `TicketBookingSystem`, `SeatTier`, `Seat`, `Showtime`, `SeatState` (`Available`, `Held`, `Booked`), `JsonUtil`, `PatternTraceLogger` | **Singleton (#1)** + **State** | Modular REST router & seat-lock endpoints; Web UI app shell & interactive Seat Map; PR review/approval & final NetBeans ZIP export sign-off |
+| **`@AyAt343`** | `Movie` hierarchy, `MovieFactory` (5 genres), `TheaterHall` hierarchy, `TheaterFactory` (4 hall formats), `SeedDataLoader` | **Factory Method (#1 & #2)** | Catalog & Admin REST endpoints (`/api/movies`, `/api/theaters`, `/api/showtimes`); Web UI catalog, filters & Admin modal |
+| **`@HabibaSayed26`** | `PricingStrategy` (5 rules), `PaymentStrategy` (3 methods), `PaymentReceipt` | **Strategy (#1 & #2)** | Pricing preview & payment options REST endpoints (`/api/pricing/preview`, `/api/payment-methods`); Web UI pricing selector, payment form & receipt display |
+| **`@Fatmarashedy186`** | `TicketComponent`, `BaseMovieTicket`, `TicketDecorator` (5 add-ons), `BookingBuilder`, `BookingStatus`, immutable `Booking` | **Decorator** + **Builder** | Bookings & cancellation REST endpoints (`/api/bookings`, `/api/bookings/{id}/cancel`); Web UI add-on customizer, printable ticket & My Bookings view |
+| **`@engm7693-glitch`** | `SessionManager`, `User`, `UserSession`, `UserPreferences`, `BookingEventManager`, `BookingEvent`, `BookingObserver` (3 observers) | **Singleton (#2)** + **Observer** | Session, preferences, waitlist, analytics & SSE REST endpoints (`/api/session`, `/api/events`, `/api/traces`); Web UI preferences/recommendations, multi-tab SSE sync & Live Pattern Trace drawer |
 
 ---
 
