@@ -47,6 +47,15 @@ public final class Booking {
     public BookingStatus getStatus() {
         return status;
     }
+    public Booking withStatus(BookingStatus newStatus) {
+    return new Booking(
+            this.bookingId,
+            this.customerName,
+            this.ticket,
+            this.paymentMethod,
+            newStatus
+    );
+}
 
     public double getTotalPrice() {
         return ticket.getPrice();
