@@ -17,9 +17,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.Executors;
 
-/**
- * Embedded HTTP server for CineVerse.
- */
 public class CineVerseServer {
 
     private static final String WEB_RESOURCE_ROOT = "/web";
@@ -64,11 +61,9 @@ public class CineVerseServer {
 
         server.setExecutor(Executors.newCachedThreadPool());
 
-        // REST API routes
         server.createContext("/api/health", this::handleHealth);
         server.createContext("/api/bookings", this::handleBookings);
 
-        // Static Web UI
         server.createContext("/", this::handleStaticAsset);
 
         server.start();
@@ -89,9 +84,6 @@ public class CineVerseServer {
         return "http://localhost:" + getPort();
     }
 
-    /**
-     * GET /api/health
-     */
     private void handleHealth(HttpExchange exchange) throws IOException {
 
         if (!"GET".equalsIgnoreCase(exchange.getRequestMethod())) {
@@ -113,10 +105,7 @@ public class CineVerseServer {
         );
         payload.put("phase", "Phase 0 - Foundation Ready");
         payload.put("timestamp", Instant.now().toString());
-        payload.put(
-                "javaVersion",
-                System.getProperty("java.version")
-        );
+        payload.put("javaVersion", System.getProperty("java.version"));
 
         payload.put(
                 "patternsPlanned",
@@ -127,42 +116,36 @@ public class CineVerseServer {
                                 "TicketBookingSystem & SessionManager",
                                 "com.cineverse.service"
                         ),
-
                         createPatternSummary(
                                 "Factory Method",
                                 "Creational (Mandatory x2)",
                                 "MovieFactory & TheaterFactory",
                                 "com.cineverse.model"
                         ),
-
                         createPatternSummary(
                                 "State",
                                 "Behavioral",
                                 "BookingStatus (Pending, Confirmed, Cancelled)",
                                 "com.cineverse.pattern.state"
                         ),
-
                         createPatternSummary(
                                 "Strategy",
                                 "Behavioral",
                                 "PricingStrategy & PaymentStrategy",
                                 "com.cineverse.pattern.strategy"
                         ),
-
                         createPatternSummary(
                                 "Decorator",
                                 "Structural",
                                 "TicketComponent add-ons",
                                 "com.cineverse.pattern.decorator"
                         ),
-
                         createPatternSummary(
                                 "Observer",
                                 "Behavioral",
                                 "BookingEventManager & live seat/waitlist alerts",
                                 "com.cineverse.pattern.observer"
                         ),
-
                         createPatternSummary(
                                 "Builder",
                                 "Creational",
@@ -175,12 +158,6 @@ public class CineVerseServer {
         sendJson(exchange, 200, payload);
     }
 
-    /**
-     * Booking API.
-     *
-     * GET /api/bookings
-     * GET /api/bookings/{id}
-     */
     private void handleBookings(HttpExchange exchange) throws IOException {
 
         String method = exchange.getRequestMethod();
@@ -188,23 +165,76 @@ public class CineVerseServer {
 
         try {
 
-            if ("GET".equalsIgnoreCase(method)) {
+            // GET /api/bookings
+            if ("GET".equalsIgnoreCase(method)
+                    && "/api/bookings".equals(path)) {
 
-                // GET /api/bookings
-                if ("/api/bookings".equals(path)) {
+                sendJson(
+                        exchange,
+                        200,
+                        bookingApi.getAllBookings()
+                );
+                return;
+            }
+
+            // POST /api/bookings
+            if ("POST".equalsIgnoreCase(method)
+                    && "/api/bookings".equals(path)) {
+
+                String body = readRequestBody(exchange);
+
+                Map<String, Object> request =
+                        gson.fromJson(body, Map.class);
+
+                if (request == null) {
                     sendJson(
                             exchange,
-                            200,
-                            bookingApi.getAllBookings()
+                            400,
+                            Map.of("error", "Invalid JSON request")
                     );
                     return;
                 }
 
-                // GET /api/bookings/{id}
-                String bookingId =
-                        path.substring("/api/bookings/".length());
+                String customerName =
+                        getRequiredString(request, "customerName");
 
-                if (bookingId.isBlank()) {
+                String movieName =
+                        getRequiredString(request, "movieName");
+
+                String seatNumber =
+                        getRequiredString(request, "seatNumber");
+
+                String paymentMethod =
+                        getRequiredString(request, "paymentMethod");
+
+                double basePrice =
+                        getRequiredDouble(request, "basePrice");
+
+                var booking = bookingApi.createBooking(
+                        customerName,
+                        movieName,
+                        seatNumber,
+                        basePrice,
+                        paymentMethod
+                );
+
+                sendJson(
+                        exchange,
+                        201,
+                        new BookingResponse(booking)
+                );
+
+                return;
+            }
+
+            String prefix = "/api/bookings/";
+
+            if (path.startsWith(prefix)) {
+
+                String remaining =
+                        path.substring(prefix.length());
+
+                if (remaining.isBlank()) {
                     sendJson(
                             exchange,
                             400,
@@ -213,28 +243,99 @@ public class CineVerseServer {
                     return;
                 }
 
-                var booking = bookingApi.getBooking(bookingId);
+                String[] parts = remaining.split("/");
 
-                if (booking == null) {
+                String bookingId = parts[0];
+
+                // GET /api/bookings/{id}
+                if ("GET".equalsIgnoreCase(method)
+                        && parts.length == 1) {
+
+                    var booking =
+                            bookingApi.getBooking(bookingId);
+
+                    if (booking == null) {
+                        sendJson(
+                                exchange,
+                                404,
+                                Map.of("error", "Booking not found")
+                        );
+                        return;
+                    }
+
                     sendJson(
                             exchange,
-                            404,
-                            Map.of("error", "Booking not found")
+                            200,
+                            new BookingResponse(booking)
                     );
+
                     return;
                 }
 
-                BookingResponse response =
-                        new BookingResponse(booking);
+                // POST /api/bookings/{id}/confirm
+                if ("POST".equalsIgnoreCase(method)
+                        && parts.length == 2
+                        && "confirm".equalsIgnoreCase(parts[1])) {
 
-                sendJson(exchange, 200, response);
-                return;
+                    var booking =
+                            bookingApi.confirmBooking(bookingId);
+
+                    sendJson(
+                            exchange,
+                            200,
+                            new BookingResponse(booking)
+                    );
+
+                    return;
+                }
+
+                // POST /api/bookings/{id}/cancel
+                if ("POST".equalsIgnoreCase(method)
+                        && parts.length == 2
+                        && "cancel".equalsIgnoreCase(parts[1])) {
+
+                    var booking =
+                            bookingApi.cancelBooking(bookingId);
+
+                    sendJson(
+                            exchange,
+                            200,
+                            new BookingResponse(booking)
+                    );
+
+                    return;
+                }
+
+                // GET /api/bookings/{id}/ticket
+                if ("GET".equalsIgnoreCase(method)
+                        && parts.length == 2
+                        && "ticket".equalsIgnoreCase(parts[1])) {
+
+                    String ticket =
+                            bookingApi.printTicket(bookingId);
+
+                    sendText(
+                            exchange,
+                            200,
+                            ticket
+                    );
+
+                    return;
+                }
             }
 
             sendJson(
                     exchange,
-                    405,
-                    Map.of("error", "Method Not Allowed")
+                    404,
+                    Map.of("error", "Endpoint not found")
+            );
+
+        } catch (IllegalArgumentException e) {
+
+            sendJson(
+                    exchange,
+                    400,
+                    Map.of("error", e.getMessage())
             );
 
         } catch (Exception e) {
@@ -252,13 +353,63 @@ public class CineVerseServer {
         }
     }
 
-    /**
-     * Serves static frontend resources.
-     */
+    private String readRequestBody(
+            HttpExchange exchange) throws IOException {
+
+        try (InputStream inputStream =
+                     exchange.getRequestBody()) {
+
+            return new String(
+                    inputStream.readAllBytes(),
+                    StandardCharsets.UTF_8
+            );
+        }
+    }
+
+    private String getRequiredString(
+            Map<String, Object> request,
+            String key) {
+
+        Object value = request.get(key);
+
+        if (value == null
+                || value.toString().isBlank()) {
+
+            throw new IllegalArgumentException(
+                    key + " is required"
+            );
+        }
+
+        return value.toString();
+    }
+
+    private double getRequiredDouble(
+            Map<String, Object> request,
+            String key) {
+
+        Object value = request.get(key);
+
+        if (value == null) {
+            throw new IllegalArgumentException(
+                    key + " is required"
+            );
+        }
+
+        if (!(value instanceof Number)) {
+            throw new IllegalArgumentException(
+                    key + " must be a number"
+            );
+        }
+
+        return ((Number) value).doubleValue();
+    }
+
     private void handleStaticAsset(
             HttpExchange exchange) throws IOException {
 
-        if (!"GET".equalsIgnoreCase(exchange.getRequestMethod())) {
+        if (!"GET".equalsIgnoreCase(
+                exchange.getRequestMethod())) {
+
             sendText(
                     exchange,
                     405,
@@ -275,7 +426,6 @@ public class CineVerseServer {
                         ? "/index.html"
                         : rawPath;
 
-        // Guard against directory traversal
         if (normalizedPath.contains("..")
                 || normalizedPath.contains("\\")) {
 
@@ -328,10 +478,9 @@ public class CineVerseServer {
                     bytes.length
             );
 
-            try (
-                    OutputStream out =
-                            exchange.getResponseBody()
-            ) {
+            try (OutputStream out =
+                         exchange.getResponseBody()) {
+
                 out.write(bytes);
             }
         }
@@ -364,10 +513,9 @@ public class CineVerseServer {
                 bytes.length
         );
 
-        try (
-                OutputStream out =
-                        exchange.getResponseBody()
-        ) {
+        try (OutputStream out =
+                     exchange.getResponseBody()) {
+
             out.write(bytes);
         }
     }
@@ -390,10 +538,9 @@ public class CineVerseServer {
                 bytes.length
         );
 
-        try (
-                OutputStream out =
-                        exchange.getResponseBody()
-        ) {
+        try (OutputStream out =
+                     exchange.getResponseBody()) {
+
             out.write(bytes);
         }
     }
