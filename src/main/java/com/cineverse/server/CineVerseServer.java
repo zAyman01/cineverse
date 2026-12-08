@@ -322,6 +322,96 @@ public class CineVerseServer {
 
                     return;
                 }
+
+                // POST /api/bookings/{id}/addon/popcorn
+                if ("POST".equalsIgnoreCase(method)
+                        && parts.length == 3
+                        && "addon".equalsIgnoreCase(parts[1])
+                        && "popcorn".equalsIgnoreCase(parts[2])) {
+
+                    var booking =
+                            bookingApi.addPopcorn(bookingId);
+
+                    sendJson(
+                            exchange,
+                            200,
+                            new BookingResponse(booking)
+                    );
+
+                    return;
+                }
+
+                // POST /api/bookings/{id}/addon/3d
+                if ("POST".equalsIgnoreCase(method)
+                        && parts.length == 3
+                        && "addon".equalsIgnoreCase(parts[1])
+                        && "3d".equalsIgnoreCase(parts[2])) {
+
+                    var booking =
+                            bookingApi.addThreeD(bookingId);
+
+                    sendJson(
+                            exchange,
+                            200,
+                            new BookingResponse(booking)
+                    );
+
+                    return;
+                }
+
+                // POST /api/bookings/{id}/addon/vip
+                if ("POST".equalsIgnoreCase(method)
+                        && parts.length == 3
+                        && "addon".equalsIgnoreCase(parts[1])
+                        && "vip".equalsIgnoreCase(parts[2])) {
+
+                    var booking =
+                            bookingApi.addVip(bookingId);
+
+                    sendJson(
+                            exchange,
+                            200,
+                            new BookingResponse(booking)
+                    );
+
+                    return;
+                }
+
+                // POST /api/bookings/{id}/addon/premium-seat
+                if ("POST".equalsIgnoreCase(method)
+                        && parts.length == 3
+                        && "addon".equalsIgnoreCase(parts[1])
+                        && "premium-seat".equalsIgnoreCase(parts[2])) {
+
+                    var booking =
+                            bookingApi.addPremiumSeat(bookingId);
+
+                    sendJson(
+                            exchange,
+                            200,
+                            new BookingResponse(booking)
+                    );
+
+                    return;
+                }
+
+                // POST /api/bookings/{id}/addon/snack
+                if ("POST".equalsIgnoreCase(method)
+                        && parts.length == 3
+                        && "addon".equalsIgnoreCase(parts[1])
+                        && "snack".equalsIgnoreCase(parts[2])) {
+
+                    var booking =
+                            bookingApi.addSnack(bookingId);
+
+                    sendJson(
+                            exchange,
+                            200,
+                            new BookingResponse(booking)
+                    );
+
+                    return;
+                }
             }
 
             sendJson(
