@@ -1,6 +1,7 @@
 package com.cineverse.pattern.builder;
 
 import com.cineverse.pattern.decorator.TicketComponent;
+import com.cineverse.pattern.state.BookingStatus;
 
 import java.util.UUID;
 
@@ -13,6 +14,7 @@ public class BookingBuilder {
     private String customerName;
     private TicketComponent ticket;
     private String paymentMethod;
+    private BookingStatus status = BookingStatus.PENDING;
 
     public BookingBuilder bookingId(String bookingId) {
         this.bookingId = bookingId;
@@ -34,6 +36,11 @@ public class BookingBuilder {
         return this;
     }
 
+    public BookingBuilder status(BookingStatus status) {
+        this.status = status;
+        return this;
+    }
+
     public Booking build() {
         if (customerName == null || customerName.isBlank()) {
             throw new IllegalStateException("Customer name is required");
@@ -52,7 +59,8 @@ public class BookingBuilder {
                 finalBookingId,
                 customerName,
                 ticket,
-                paymentMethod
+                paymentMethod,
+                status
         );
     }
 }
