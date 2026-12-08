@@ -36,23 +36,31 @@ public class BookingBuilder {
         return this;
     }
 
-   public BookingBuilder status(BookingStatus status) {
-    if (status == null) {
-        throw new IllegalArgumentException("Booking status cannot be null");
-    }
+    public BookingBuilder status(BookingStatus status) {
+        if (status == null) {
+            throw new IllegalArgumentException(
+                    "Booking status cannot be null"
+            );
+        }
 
-    this.status = status;
-    return this;
-}
+        this.status = status;
+        return this;
     }
 
     public Booking build() {
-        if (customerName == null || customerName.isBlank()) {
-            throw new IllegalStateException("Customer name is required");
+
+        if (customerName == null
+                || customerName.isBlank()) {
+
+            throw new IllegalStateException(
+                    "Customer name is required"
+            );
         }
 
         if (ticket == null) {
-            throw new IllegalStateException("Ticket is required");
+            throw new IllegalStateException(
+                    "Ticket is required"
+            );
         }
 
         String finalBookingId =
