@@ -10,8 +10,11 @@ public class MyBookingsController {
 
     private final MyBookingsService myBookingsService;
 
-    public MyBookingsController() {
-        BookingRepository repository = new BookingRepository();
+    public MyBookingsController(BookingRepository repository) {
+        if (repository == null) {
+            throw new IllegalArgumentException("Repository cannot be null");
+        }
+
         myBookingsService = new MyBookingsService(repository);
     }
 
