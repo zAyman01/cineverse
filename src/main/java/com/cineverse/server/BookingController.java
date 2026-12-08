@@ -1,10 +1,10 @@
 package com.cineverse.server;
 
 import com.cineverse.pattern.builder.Booking;
-import com.cineverse.service.BookingService;
-import com.cineverse.service.CancellationService;
 import com.cineverse.service.BookingConfirmationService;
 import com.cineverse.service.BookingRepository;
+import com.cineverse.service.BookingService;
+import com.cineverse.service.CancellationService;
 
 public class BookingController {
 
@@ -14,10 +14,18 @@ public class BookingController {
     private final BookingConfirmationService confirmationService;
 
     public BookingController() {
-        repository = new BookingRepository();
-        bookingService = new BookingService();
-        cancellationService = new CancellationService(repository);
-        confirmationService = new BookingConfirmationService(repository);
+        this(new BookingRepository());
+    }
+
+    public BookingController(BookingRepository repository) {
+        if (repository == null) {
+            throw new IllegalArgumentException("Repository cannot be null");
+        }
+
+        this.repository = repository;
+        this.bookingService = new BookingService();
+        this.cancellationService = new CancellationService(repository);
+        this.confirmationService = new BookingConfirmationService(repository);
     }
 
     public Booking createBooking(
