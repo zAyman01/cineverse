@@ -103,7 +103,7 @@ public class CineVerseServer {
                 "subtitle",
                 "Smart Movie Ticket Booking & Theater Management System"
         );
-        payload.put("phase", "Phase 0 - Foundation Ready");
+        payload.put("phase", "Booking & Ticket Management Ready"); 
         payload.put("timestamp", Instant.now().toString());
         payload.put("javaVersion", System.getProperty("java.version"));
 
