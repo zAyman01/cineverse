@@ -36,9 +36,14 @@ public class BookingBuilder {
         return this;
     }
 
-    public BookingBuilder status(BookingStatus status) {
-        this.status = status;
-        return this;
+   public BookingBuilder status(BookingStatus status) {
+    if (status == null) {
+        throw new IllegalArgumentException("Booking status cannot be null");
+    }
+
+    this.status = status;
+    return this;
+}
     }
 
     public Booking build() {
