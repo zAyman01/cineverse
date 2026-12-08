@@ -1,12 +1,23 @@
-/**
- * Centralized application services implemented as thread-safe Singletons.
- *
- * <p><b>Design Pattern:</b> Singleton Pattern (Mandatory #1 &amp; #2).
- *
- * <p>Upcoming classes in Phase 1–3:
- * <ul>
- *   <li>{@code TicketBookingSystem} — Mandatory Singleton #1: central coordinator for movies, theater halls, showtimes, thread-safe seat locking, and confirmed bookings.</li>
- *   <li>{@code SessionManager} — Mandatory Singleton #2: manages active user sessions, authentication state, {@code UserPreferences}, genre-based recommendations, and in-progress booking carts.</li>
- * </ul>
- */
-package com.cineverse.service;
+ /**
+  * Application services for booking, ticket customization,
+  * cancellation, confirmation, and printable ticket generation.
+  *
+  * <p>The service layer coordinates the Builder, Decorator, and State
+  * patterns with the application and API layers.
+  *
+  * <p>Current classes:
+  * <ul>
+  *   <li>{@code BookingService} — Creates bookings and coordinates
+  *       ticket add-ons and booking state transitions.</li>
+  *   <li>{@code BookingRepository} — Provides in-memory storage
+  *       and retrieval of bookings.</li>
+  *   <li>{@code BookingConfirmationService} — Confirms bookings.</li>
+  *   <li>{@code CancellationService} — Cancels bookings.</li>
+  *   <li>{@code MyBookingsService} — Manages the user's bookings.</li>
+  *   <li>{@code TicketService} — Creates base tickets and applies
+  *       ticket add-ons.</li>
+  *   <li>{@code AddOnCustomizer} — Applies optional ticket add-ons.</li>
+  *   <li>{@code PrintableTicket} — Generates a printable ticket summary.</li>
+  * </ul>
+  */
+ package com.cineverse.service;
