@@ -1,8 +1,17 @@
 /**
- * Lightweight embedded HTTP &amp; Server-Sent Events (SSE) server powered by {@code com.sun.net.httpserver.HttpServer}.
+ * HTTP server layer for the CineVerse application.
  *
- * <p>Serves the modern offline-ready Web GUI from {@code src/main/resources/web/} and exposes
- * REST JSON endpoints plus live SSE event streams for real-time seat updates and the
- * Design Pattern Trace Inspector.
+ * <p>This package exposes the booking and ticket management functionality
+ * through HTTP controllers and REST-style API endpoints.
+ *
+ * <p>Current responsibilities include:
+ * <ul>
+ *   <li>Creating and retrieving bookings.</li>
+ *   <li>Confirming and cancelling bookings.</li>
+ *   <li>Managing ticket add-ons.</li>
+ *   <li>Viewing the user's bookings.</li>
+ *   <li>Generating printable ticket information.</li>
+ *   <li>Providing JSON responses for API clients.</li>
+ * </ul>
  */
 package com.cineverse.server;
