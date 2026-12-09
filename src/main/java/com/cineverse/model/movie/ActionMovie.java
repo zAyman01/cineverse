@@ -12,7 +12,7 @@ public class ActionMovie extends Movie {
     private static final double GENRE_SURCHARGE = 0.10;
 
     /**
-     * Creates a ActionMovie entry for the catalog.
+     * Creates an ActionMovie entry for the catalog.
      *
      * @param id              unique catalog identifier
      * @param title           commercial title of the movie

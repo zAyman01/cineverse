@@ -10,6 +10,7 @@ import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.NoSuchElementException;
 import java.util.Optional;
@@ -28,6 +29,8 @@ public class Catalog {
     private final Map<String, Movie> movies = new ConcurrentSkipListMap<>();
     private final Map<String, TheaterHall> theaters = new ConcurrentSkipListMap<>();
     private final Map<String, ShowtimeSlot> showtimes = new ConcurrentSkipListMap<>();
+    private final AtomicInteger movieSequence = new AtomicInteger();
+    private final AtomicInteger theaterSequence = new AtomicInteger();
     private final AtomicInteger showtimeSequence = new AtomicInteger();
 
     /**
@@ -77,13 +80,13 @@ public class Catalog {
      * @return matching movies ordered by title
      */
     public List<Movie> listMovies(MovieGenre genre, String query) {
-        String needle = query == null ? "" : query.trim().toLowerCase();
+        String needle = query == null ? "" : query.trim().toLowerCase(Locale.ROOT);
         List<Movie> result = new ArrayList<>();
         for (Movie movie : movies.values()) {
             if (genre != null && movie.getGenre() != genre) {
                 continue;
             }
-            if (!needle.isEmpty() && !movie.getTitle().toLowerCase().contains(needle)) {
+            if (!needle.isEmpty() && !movie.getTitle().toLowerCase(Locale.ROOT).contains(needle)) {
                 continue;
             }
             result.add(movie);
@@ -225,6 +228,32 @@ public class Catalog {
             return Optional.empty();
         }
         return Optional.of(toView(slot, movie, hall));
+    }
+
+    /**
+     * Generates the next unique movie identifier in {@code MV-NNN} form.
+     *
+     * @return unused movie identifier
+     */
+    public String nextMovieId() {
+        String candidate;
+        do {
+            candidate = String.format("MV-%03d", movieSequence.incrementAndGet());
+        } while (movies.containsKey(candidate));
+        return candidate;
+    }
+
+    /**
+     * Generates the next unique theater identifier in {@code TH-NN} form.
+     *
+     * @return unused theater identifier
+     */
+    public String nextTheaterId() {
+        String candidate;
+        do {
+            candidate = String.format("TH-%02d", theaterSequence.incrementAndGet());
+        } while (theaters.containsKey(candidate));
+        return candidate;
     }
 
     /**

@@ -1,5 +1,8 @@
 package com.cineverse.server;
 
+import com.cineverse.api.CatalogApi;
+import com.cineverse.catalog.Catalog;
+import com.cineverse.util.SeedDataLoader;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.sun.net.httpserver.Headers;
@@ -44,6 +47,7 @@ public class CineVerseServer {
 
     private final int requestedPort;
     private final Gson gson;
+    private final Catalog catalog;
     private HttpServer server;
 
     /**
@@ -57,6 +61,16 @@ public class CineVerseServer {
         }
         this.requestedPort = requestedPort;
         this.gson = new GsonBuilder().setPrettyPrinting().create();
+        this.catalog = SeedDataLoader.load();
+    }
+
+    /**
+     * Returns the catalog served by this server instance.
+     *
+     * @return active catalog registry
+     */
+    public Catalog getCatalog() {
+        return catalog;
     }
 
     /**
@@ -73,6 +87,7 @@ public class CineVerseServer {
 
         // REST API routes
         server.createContext("/api/health", this::handleHealth);
+        CatalogApi.register(server, catalog);
 
         // Static Web UI route (serves index.html and assets from classpath /web)
         server.createContext("/", this::handleStaticAsset);

@@ -63,6 +63,9 @@ function formatPrice(value) {
 function formatDuration(minutes) {
   const hours = Math.floor(minutes / 60);
   const rest = minutes % 60;
+  if (hours === 0) {
+    return `${rest}m`;
+  }
   return rest === 0 ? `${hours}h` : `${hours}h ${rest}m`;
 }
 
@@ -230,10 +233,14 @@ async function loadMovies() {
 }
 
 async function loadTheaters() {
+  const selectedType = view.typeFilter.value;
   const payload = await request("/api/theaters");
   state.types = payload.types ?? [];
   state.theaters = payload.theaters ?? [];
   fillSelect(view.typeFilter, state.types.map((type) => ({ value: type.name, label: type.label })), "All formats");
+  if (selectedType && state.types.some((type) => type.name === selectedType)) {
+    view.typeFilter.value = selectedType;
+  }
   fillSelect(view.theaterType, state.types.map((type) => ({ value: type.name, label: type.label })), null);
   fillSelect(view.showtimeTheater, state.theaters.map((hall) => ({ value: hall.id, label: `${hall.name} · ${hall.typeLabel}` })), null);
   return payload;
@@ -280,7 +287,7 @@ let searchTimer = null;
 view.search.addEventListener("input", () => {
   clearTimeout(searchTimer);
   searchTimer = setTimeout(() => {
-    loadMovies().catch((error) => showMessage(view.movieMessage, error.message, false));
+    loadMovies().catch((error) => setStatus(false, error.message));
   }, 220);
 });
 
@@ -374,13 +381,11 @@ view.showtimeForm.addEventListener("submit", async (event) => {
 });
 
 async function refreshAll() {
-  const movies = await request("/api/movies");
-  state.movies = movies.movies ?? [];
-  fillSelect(view.showtimeMovie, state.movies.map((movie) => ({ value: movie.id, label: `${movie.title} (${movie.genreLabel})` })), null);
-  renderMovies(state.movies);
-  await loadTheaters();
-  await loadShowtimes();
-  setStatus(true, `Catalog online · ${state.movies.length} movies`);
+  const allMoviesPayload = await request("/api/movies");
+  const allMovies = allMoviesPayload.movies ?? [];
+  fillSelect(view.showtimeMovie, allMovies.map((movie) => ({ value: movie.id, label: `${movie.title} (${movie.genreLabel})` })), null);
+  await Promise.all([loadMovies(), loadTheaters(), loadShowtimes()]);
+  setStatus(true, `Catalog online · ${allMovies.length} movies`);
 }
 
 loadCatalog();

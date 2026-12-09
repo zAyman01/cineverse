@@ -87,22 +87,12 @@ public class MovieApiHandler implements HttpHandler {
         String ageRating = ApiSupport.optionalString(body, "ageRating");
         String id = ApiSupport.optionalString(body, "id");
         if (id == null) {
-            id = nextMovieId();
+            id = catalog.nextMovieId();
         }
 
         Movie movie = MovieFactory.createMovie(genre, id, title, durationMinutes, ageRating, basePrice);
         catalog.addMovie(movie);
         ApiSupport.sendJson(exchange, 201, toView(movie));
-    }
-
-    private String nextMovieId() {
-        int sequence = catalog.getMovieCount() + 1;
-        String candidate = String.format("MV-%03d", sequence);
-        while (catalog.findMovie(candidate).isPresent()) {
-            sequence++;
-            candidate = String.format("MV-%03d", sequence);
-        }
-        return candidate;
     }
 
     private List<Map<String, Object>> genreOptions() {

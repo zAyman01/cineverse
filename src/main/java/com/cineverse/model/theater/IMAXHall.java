@@ -14,7 +14,7 @@ public class IMAXHall extends TheaterHall {
     private static final double PRICE_MULTIPLIER = 1.45;
 
     /**
-     * Creates a IMAXHall entry for the multiplex.
+     * Creates an IMAXHall entry for the multiplex.
      *
      * @param id       unique hall identifier
      * @param name     hall name shown to customers

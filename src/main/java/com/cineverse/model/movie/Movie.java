@@ -35,8 +35,8 @@ public abstract class Movie {
         if (durationMinutes <= 0) {
             throw new IllegalArgumentException("Duration must be positive, got: " + durationMinutes);
         }
-        if (basePrice < 0) {
-            throw new IllegalArgumentException("Base price cannot be negative, got: " + basePrice);
+        if (!Double.isFinite(basePrice) || basePrice < 0) {
+            throw new IllegalArgumentException("Base price must be a finite non-negative number, got: " + basePrice);
         }
         if (ageRating == null || ageRating.isBlank()) {
             throw new IllegalArgumentException("Age rating is required");

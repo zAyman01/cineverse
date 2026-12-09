@@ -84,22 +84,12 @@ public class TheaterApiHandler implements HttpHandler {
         String location = ApiSupport.requiredString(body, "location");
         String id = ApiSupport.optionalString(body, "id");
         if (id == null) {
-            id = nextTheaterId();
+            id = catalog.nextTheaterId();
         }
 
         TheaterHall hall = TheaterFactory.createTheater(type, id, name, location);
         catalog.addTheater(hall);
         ApiSupport.sendJson(exchange, 201, toView(hall));
-    }
-
-    private String nextTheaterId() {
-        int sequence = catalog.getTheaterCount() + 1;
-        String candidate = String.format("TH-%02d", sequence);
-        while (catalog.findTheater(candidate).isPresent()) {
-            sequence++;
-            candidate = String.format("TH-%02d", sequence);
-        }
-        return candidate;
     }
 
     private List<Map<String, Object>> typeOptions() {

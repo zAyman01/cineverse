@@ -87,6 +87,10 @@ class MovieFactoryTest {
                 () -> MovieFactory.createMovie(MovieGenre.ACTION, "MV-213", "Neon Pursuit", 0, null, 12.50));
         assertThrows(IllegalArgumentException.class,
                 () -> MovieFactory.createMovie(MovieGenre.ACTION, "MV-214", "Neon Pursuit", 128, null, -1));
+        assertThrows(IllegalArgumentException.class,
+                () -> MovieFactory.createMovie(MovieGenre.ACTION, "MV-215", "Neon Pursuit", 128, null, Double.NaN));
+        assertThrows(IllegalArgumentException.class,
+                () -> MovieFactory.createMovie(MovieGenre.ACTION, "MV-216", "Neon Pursuit", 128, null, Double.POSITIVE_INFINITY));
     }
 
     @Test

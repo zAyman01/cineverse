@@ -141,6 +141,9 @@ final class ApiSupport {
         if (element == null || element.isJsonNull()) {
             return null;
         }
+        if (!element.isJsonPrimitive() || !element.getAsJsonPrimitive().isString()) {
+            throw new IllegalArgumentException("Field '" + name + "' must be a string");
+        }
         String value = element.getAsString();
         return value == null || value.isBlank() ? null : value.trim();
     }
@@ -151,18 +154,21 @@ final class ApiSupport {
      * @param body request body
      * @param name field name
      * @return the value as a double
-     * @throws IllegalArgumentException if the field is missing or is not a number
+     * @throws IllegalArgumentException if the field is missing or is not a finite number
      */
     static double requiredDouble(JsonObject body, String name) {
         JsonElement element = body.get(name);
         if (element == null || element.isJsonNull()) {
             throw new IllegalArgumentException("Field '" + name + "' is required");
         }
-        try {
-            return element.getAsDouble();
-        } catch (RuntimeException ex) {
+        if (!element.isJsonPrimitive() || !element.getAsJsonPrimitive().isNumber()) {
             throw new IllegalArgumentException("Field '" + name + "' must be a number");
         }
+        double value = element.getAsDouble();
+        if (!Double.isFinite(value)) {
+            throw new IllegalArgumentException("Field '" + name + "' must be a finite number");
+        }
+        return value;
     }
 
     /**
@@ -175,7 +181,7 @@ final class ApiSupport {
      */
     static int requiredInt(JsonObject body, String name) {
         double value = requiredDouble(body, name);
-        if (value != Math.rint(value)) {
+        if (value != Math.rint(value) || value < Integer.MIN_VALUE || value > Integer.MAX_VALUE) {
             throw new IllegalArgumentException("Field '" + name + "' must be a whole number");
         }
         return (int) value;

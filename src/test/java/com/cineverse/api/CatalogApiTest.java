@@ -97,6 +97,20 @@ class CatalogApiTest {
     }
 
     @Test
+    @DisplayName("POST /api/movies rejects malformed JSON field types with 400")
+    void rejectsMalformedFieldTypes() throws Exception {
+        HttpResponse<String> badTitle = post("/api/movies",
+                "{\"genre\":\"Drama\",\"title\":[\"bad\"],\"durationMinutes\":100,\"basePrice\":10}");
+        assertEquals(400, badTitle.statusCode());
+        assertTrue(badTitle.body().contains("error"));
+
+        HttpResponse<String> badPrice = post("/api/movies",
+                "{\"genre\":\"Drama\",\"title\":\"Night Shift\",\"durationMinutes\":100,\"basePrice\":\"free\"}");
+        assertEquals(400, badPrice.statusCode());
+        assertTrue(badPrice.body().contains("error"));
+    }
+
+    @Test
     @DisplayName("GET /api/theaters returns the seeded halls with the format options")
     void listsTheaters() throws Exception {
         HttpResponse<String> response = get("/api/theaters");
