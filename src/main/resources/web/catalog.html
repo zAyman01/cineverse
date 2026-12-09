@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CineVerse — Catalog &amp; Showtimes</title>
+  <link rel="stylesheet" href="/css/styles.css">
+  <link rel="stylesheet" href="/css/catalog.css">
+</head>
+<body>
+  <div class="backdrop-glow" aria-hidden="true"></div>
+
+  <header class="topbar">
+    <a class="brand" href="/">
+      <span class="brand-mark">CV</span>
+      <div>
+        <div class="brand-name">CineVerse</div>
+        <div class="brand-tag">Catalog &amp; Showtimes</div>
+      </div>
+    </a>
+
+    <div class="topbar-actions">
+      <div class="status-pill" id="status-pill" role="status" aria-live="polite">
+        <span class="status-dot"></span>
+        <span id="status-text">Loading catalog...</span>
+      </div>
+      <button class="btn btn-primary" id="open-admin" type="button">Admin panel</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <span class="eyebrow">NOW SHOWING</span>
+      <h1>Every movie and hall in one catalog</h1>
+      <p class="hero-copy">
+        Titles are grouped by genre and halls by format. The showtimes below are already priced
+        with the hall multiplier and the genre surcharge.
+      </p>
+    </section>
+
+    <section class="section">
+      <div class="section-header">
+        <h2>Movies</h2>
+        <p>Filter the catalog by title or genre.</p>
+      </div>
+
+      <div class="filter-bar">
+        <label class="field">
+          <span class="field-label">Search</span>
+          <input id="search-input" type="search" placeholder="Movie title" autocomplete="off">
+        </label>
+        <label class="field">
+          <span class="field-label">Genre</span>
+          <select id="genre-filter">
+            <option value="">All genres</option>
+          </select>
+        </label>
+        <span class="filter-summary" id="movie-summary"></span>
+      </div>
+
+      <div class="movie-grid" id="movie-grid">
+        <div class="loading-card">Loading movies from <code>/api/movies</code>...</div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="section-header section-header-row">
+        <div>
+          <h2>Showtimes</h2>
+          <p>Sorted by start time, with the price of each hall.</p>
+        </div>
+        <label class="field field-inline">
+          <span class="field-label">Hall format</span>
+          <select id="type-filter">
+            <option value="">All formats</option>
+          </select>
+        </label>
+      </div>
+
+      <div class="showtime-list" id="showtime-list">
+        <div class="loading-card">Loading the schedule from <code>/api/showtimes</code>...</div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <span>CineVerse &bull; Movie Ticket Booking System</span>
+    <span>Catalog, halls and showtimes served by the embedded Java server</span>
+  </footer>
+
+  <dialog id="admin-modal" class="admin-modal">
+    <form method="dialog" class="modal-close-form">
+      <button class="modal-close" value="close" aria-label="Close admin panel">&times;</button>
+    </form>
+
+    <h2>Admin panel</h2>
+    <p class="modal-copy">New titles and halls are built by their factory, exactly like the seed data.</p>
+
+    <div class="tab-bar" role="tablist">
+      <button class="tab active" type="button" data-panel="panel-movie" role="tab">Movie</button>
+      <button class="tab" type="button" data-panel="panel-theater" role="tab">Theater</button>
+      <button class="tab" type="button" data-panel="panel-showtime" role="tab">Showtime</button>
+    </div>
+
+    <section class="admin-panel active" id="panel-movie">
+      <form id="movie-form" class="admin-form">
+        <label class="field">
+          <span class="field-label">Title</span>
+          <input name="title" type="text" required maxlength="80">
+        </label>
+        <label class="field">
+          <span class="field-label">Genre</span>
+          <select name="genre" id="movie-genre" required></select>
+        </label>
+        <label class="field">
+          <span class="field-label">Duration (minutes)</span>
+          <input name="durationMinutes" type="number" min="30" max="300" step="1" required>
+        </label>
+        <label class="field">
+          <span class="field-label">Age rating</span>
+          <input name="ageRating" type="text" placeholder="Genre default" maxlength="10">
+        </label>
+        <label class="field">
+          <span class="field-label">Base price (EGP)</span>
+          <input name="basePrice" type="number" min="0" max="500" step="0.5" required>
+        </label>
+        <p class="form-message" id="movie-message" role="status" aria-live="polite"></p>
+        <button class="btn btn-primary" type="submit">Add movie</button>
+      </form>
+    </section>
+
+    <section class="admin-panel" id="panel-theater">
+      <form id="theater-form" class="admin-form">
+        <label class="field">
+          <span class="field-label">Hall name</span>
+          <input name="name" type="text" required maxlength="60">
+        </label>
+        <label class="field">
+          <span class="field-label">Format</span>
+          <select name="type" id="theater-type" required></select>
+        </label>
+        <label class="field">
+          <span class="field-label">Location</span>
+          <input name="location" type="text" required maxlength="80">
+        </label>
+        <p class="form-message" id="theater-message" role="status" aria-live="polite"></p>
+        <button class="btn btn-primary" type="submit">Add theater</button>
+      </form>
+    </section>
+
+    <section class="admin-panel" id="panel-showtime">
+      <form id="showtime-form" class="admin-form">
+        <label class="field">
+          <span class="field-label">Movie</span>
+          <select name="movieId" id="showtime-movie" required></select>
+        </label>
+        <label class="field">
+          <span class="field-label">Theater</span>
+          <select name="theaterId" id="showtime-theater" required></select>
+        </label>
+        <label class="field">
+          <span class="field-label">Starts at</span>
+          <input name="startsAt" type="datetime-local" required>
+        </label>
+        <p class="form-message" id="showtime-message" role="status" aria-live="polite"></p>
+        <button class="btn btn-primary" type="submit">Schedule showtime</button>
+      </form>
+    </section>
+  </dialog>
+
+  <script type="module" src="/js/catalog.js"></script>
+</body>
+</html>

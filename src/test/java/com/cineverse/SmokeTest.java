@@ -55,6 +55,34 @@ class SmokeTest {
             );
             assertEquals(200, indexResponse.statusCode());
             assertTrue(indexResponse.body().contains("CineVerse"));
+
+            HttpResponse<String> moviesResponse = client.send(
+                    HttpRequest.newBuilder(URI.create(baseUrl + "/api/movies")).GET().build(),
+                    HttpResponse.BodyHandlers.ofString()
+            );
+            assertEquals(200, moviesResponse.statusCode());
+            assertTrue(moviesResponse.body().contains("\"movies\""));
+
+            HttpResponse<String> theatersResponse = client.send(
+                    HttpRequest.newBuilder(URI.create(baseUrl + "/api/theaters")).GET().build(),
+                    HttpResponse.BodyHandlers.ofString()
+            );
+            assertEquals(200, theatersResponse.statusCode());
+            assertTrue(theatersResponse.body().contains("\"theaters\""));
+
+            HttpResponse<String> showtimesResponse = client.send(
+                    HttpRequest.newBuilder(URI.create(baseUrl + "/api/showtimes")).GET().build(),
+                    HttpResponse.BodyHandlers.ofString()
+            );
+            assertEquals(200, showtimesResponse.statusCode());
+            assertTrue(showtimesResponse.body().contains("\"showtimes\""));
+
+            HttpResponse<String> catalogPageResponse = client.send(
+                    HttpRequest.newBuilder(URI.create(baseUrl + "/catalog.html")).GET().build(),
+                    HttpResponse.BodyHandlers.ofString()
+            );
+            assertEquals(200, catalogPageResponse.statusCode());
+            assertTrue(catalogPageResponse.body().contains("Catalog"));
         } finally {
             server.stop();
         }
