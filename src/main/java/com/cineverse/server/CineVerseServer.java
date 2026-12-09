@@ -48,6 +48,7 @@ public class CineVerseServer {
     private final int requestedPort;
     private final Gson gson;
     private final Catalog catalog;
+    private final BookingApi bookingApi;
     private HttpServer server;
 
     /**
@@ -62,6 +63,7 @@ public class CineVerseServer {
         this.requestedPort = requestedPort;
         this.gson = new GsonBuilder().setPrettyPrinting().create();
         this.catalog = SeedDataLoader.load();
+        this.bookingApi = new BookingApi();
     }
 
     /**
@@ -71,6 +73,15 @@ public class CineVerseServer {
      */
     public Catalog getCatalog() {
         return catalog;
+    }
+
+    /**
+     * Returns the booking API facade served by this server instance.
+     *
+     * @return active booking API facade
+     */
+    public BookingApi getBookingApi() {
+        return bookingApi;
     }
 
     /**
@@ -88,6 +99,7 @@ public class CineVerseServer {
         // REST API routes
         server.createContext("/api/health", this::handleHealth);
         CatalogApi.register(server, catalog);
+        BookingHttpHandler.register(server, bookingApi);
 
         // Static Web UI route (serves index.html and assets from classpath /web)
         server.createContext("/", this::handleStaticAsset);

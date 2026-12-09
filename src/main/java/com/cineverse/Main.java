@@ -80,7 +80,7 @@ public class Main {
     private static void printStartupBanner(String url) {
         System.out.println("============================================================");
         System.out.println("  CineVerse — Movie Ticket Booking & Theater Management");
-        System.out.println("  Booking & Ticket Management Ready");
+        System.out.println("  Phase 0: Foundation Ready");
         System.out.println("  Web UI : " + url);
         System.out.println("  Health : " + url + "/api/health");
         System.out.println("  Press Ctrl+C (or Stop in IDE) to exit.");

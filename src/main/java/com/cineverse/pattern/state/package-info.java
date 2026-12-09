@@ -1,22 +1,14 @@
 /**
- * Booking lifecycle management using the State Pattern.
+ * Seat lifecycle management using the State Pattern.
  *
  * <p><b>Design Pattern:</b> State Pattern (Behavioral).
  *
- * <p>The state implementation manages the lifecycle of a booking
- * through pending, confirmed, and cancelled states.
- *
- * <p>Current classes:
+ * <p>Upcoming classes in Phase 2:
  * <ul>
- *   <li>{@code BookingState} — Defines the operations available for
- *       confirming and cancelling a booking.</li>
- *   <li>{@code BookingStatus} — Defines the possible booking statuses.</li>
- *   <li>{@code PendingBookingState} — Handles bookings that are
- *       awaiting confirmation.</li>
- *   <li>{@code ConfirmedBookingState} — Handles confirmed bookings.</li>
- *   <li>{@code CancelledBookingState} — Handles cancelled bookings.</li>
- *   <li>{@code BookingStateManager} — Selects the appropriate state
- *       and applies booking transitions.</li>
+ *   <li>{@code SeatState} — Contract defining valid operations ({@code hold}, {@code release}, {@code confirmBooking}, {@code cancelBooking}) and state name.</li>
+ *   <li>{@code AvailableState} — Seat can be placed on a temporary timed hold.</li>
+ *   <li>{@code HeldState} — Seat is locked for a specific {@code SessionManager} session until timeout or confirmation.</li>
+ *   <li>{@code BookedState} — Seat is permanently reserved until an explicit cancellation occurs.</li>
  * </ul>
  */
-package com.cineverse.pattern.state;س
+package com.cineverse.pattern.state;

@@ -2,40 +2,62 @@ package com.cineverse.service;
 
 import com.cineverse.pattern.builder.Booking;
 
-import java.util.ArrayList;
-import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
+/**
+ * Thread-safe in-memory repository for storing and retrieving {@link Booking} records.
+ */
 public class BookingRepository {
 
-    private final List<Booking> bookings = new ArrayList<>();
+    private final Map<String, Booking> bookings = new LinkedHashMap<>();
 
-    public void save(Booking booking) {
+    /**
+     * Saves or replaces a booking keyed by its {@link Booking#getBookingId()}.
+     *
+     * @param booking booking to store, must not be {@code null}
+     * @throws IllegalArgumentException if {@code booking} is {@code null}
+     */
+    public synchronized void save(Booking booking) {
         if (booking == null) {
             throw new IllegalArgumentException("Booking cannot be null");
         }
-
-        bookings.removeIf(
-                existing -> existing.getBookingId().equals(booking.getBookingId())
-        );
-
-        bookings.add(booking);
+        bookings.put(booking.getBookingId(), booking);
     }
 
-    public Booking findById(String bookingId) {
-        return bookings.stream()
-                .filter(booking -> booking.getBookingId().equals(bookingId))
-                .findFirst()
-                .orElse(null);
+    /**
+     * Finds a booking by identifier.
+     *
+     * @param bookingId booking identifier
+     * @return matching booking, or {@code null} if absent or blank
+     */
+    public synchronized Booking findById(String bookingId) {
+        if (bookingId == null || bookingId.isBlank()) {
+            return null;
+        }
+        return bookings.get(bookingId.trim());
     }
 
-    public List<Booking> findAll() {
-        return Collections.unmodifiableList(bookings);
+    /**
+     * Returns an immutable snapshot of all stored bookings in insertion order.
+     *
+     * @return immutable list of bookings
+     */
+    public synchronized List<Booking> findAll() {
+        return List.copyOf(bookings.values());
     }
 
-    public boolean delete(String bookingId) {
-        return bookings.removeIf(
-                booking -> booking.getBookingId().equals(bookingId)
-        );
+    /**
+     * Deletes a booking by identifier.
+     *
+     * @param bookingId booking identifier
+     * @return {@code true} if a booking was removed
+     */
+    public synchronized boolean delete(String bookingId) {
+        if (bookingId == null || bookingId.isBlank()) {
+            return false;
+        }
+        return bookings.remove(bookingId.trim()) != null;
     }
 }
