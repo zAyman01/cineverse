@@ -2,6 +2,7 @@ package com.cineverse.pattern.observer;
 
 import com.cineverse.util.PatternTraceLogger;
 
+import java.util.List;
 import java.util.Objects;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.Consumer;
@@ -10,6 +11,7 @@ import java.util.function.Consumer;
  * Concrete observer that forwards every {@link BookingEvent} to the registered
  * live listeners (for example SSE connections held open by the web layer).
  */
+// [Pattern: Observer - ConcreteObserver] Broadcasts booking events to live SSE listeners.
 public class LiveSeatBroadcastObserver implements BookingObserver {
 
     private final CopyOnWriteArrayList<Consumer<BookingEvent>> listeners = new CopyOnWriteArrayList<>();
@@ -44,9 +46,11 @@ public class LiveSeatBroadcastObserver implements BookingObserver {
 
     @Override
     public void onBookingEvent(BookingEvent event) {
+        Objects.requireNonNull(event, "Event is required");
+        List<Consumer<BookingEvent>> snapshot = List.copyOf(listeners);
         PatternTraceLogger.getInstance().record("Observer", "LiveSeatBroadcastObserver",
-                "Broadcasting " + event.type() + " to " + listeners.size() + " listeners");
-        for (Consumer<BookingEvent> listener : listeners) {
+                "Broadcasting " + event.type() + " to " + snapshot.size() + " listeners");
+        for (Consumer<BookingEvent> listener : snapshot) {
             try {
                 listener.accept(event);
             } catch (RuntimeException ex) {

@@ -7,12 +7,14 @@ import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 
 /**
  * Concrete observer that tracks per-showtime waitlists and queues an alert for every
- * waiting session when a seat is released.
+ * waiting session when a seat is released or a booking is cancelled.
  */
+// [Pattern: Observer - ConcreteObserver] Tracks showtime waitlists and queues alerts when seats free up.
 public class WaitlistNotificationObserver implements BookingObserver {
 
     private final Map<String, Set<String>> waitlists = new HashMap<>();
@@ -26,12 +28,13 @@ public class WaitlistNotificationObserver implements BookingObserver {
      * @return true if the session was added, false if it was already waiting
      */
     public synchronized boolean join(String showtimeId, String sessionId) {
-        requireText(showtimeId, "Showtime id");
-        requireText(sessionId, "Session id");
-        boolean added = waitlists.computeIfAbsent(showtimeId, k -> new LinkedHashSet<>()).add(sessionId);
+        String normalizedShowtime = requireText(showtimeId, "Showtime id");
+        String normalizedSession = requireText(sessionId, "Session id");
+        boolean added = waitlists.computeIfAbsent(normalizedShowtime, k -> new LinkedHashSet<>())
+                .add(normalizedSession);
         if (added) {
             PatternTraceLogger.getInstance().record("Observer", "WaitlistNotificationObserver",
-                    "Session " + sessionId + " joined waitlist for " + showtimeId);
+                    "Session " + normalizedSession + " joined waitlist for " + normalizedShowtime);
         }
         return added;
     }
@@ -44,8 +47,19 @@ public class WaitlistNotificationObserver implements BookingObserver {
      * @return true if the session was waiting and has been removed
      */
     public synchronized boolean leave(String showtimeId, String sessionId) {
-        Set<String> waiting = waitlists.get(showtimeId);
-        return waiting != null && waiting.remove(sessionId);
+        if (showtimeId == null || showtimeId.isBlank() || sessionId == null || sessionId.isBlank()) {
+            return false;
+        }
+        String normalizedShowtime = showtimeId.trim();
+        Set<String> waiting = waitlists.get(normalizedShowtime);
+        if (waiting == null) {
+            return false;
+        }
+        boolean removed = waiting.remove(sessionId.trim());
+        if (removed && waiting.isEmpty()) {
+            waitlists.remove(normalizedShowtime);
+        }
+        return removed;
     }
 
     /**
@@ -55,7 +69,10 @@ public class WaitlistNotificationObserver implements BookingObserver {
      * @return waitlist size
      */
     public synchronized int waitlistSize(String showtimeId) {
-        Set<String> waiting = waitlists.get(showtimeId);
+        if (showtimeId == null || showtimeId.isBlank()) {
+            return 0;
+        }
+        Set<String> waiting = waitlists.get(showtimeId.trim());
         return waiting == null ? 0 : waiting.size();
     }
 
@@ -66,13 +83,18 @@ public class WaitlistNotificationObserver implements BookingObserver {
      * @return alert messages, oldest first (empty if none)
      */
     public synchronized List<String> drainAlerts(String sessionId) {
-        List<String> alerts = pendingAlerts.remove(sessionId);
+        if (sessionId == null || sessionId.isBlank()) {
+            return List.of();
+        }
+        List<String> alerts = pendingAlerts.remove(sessionId.trim());
         return alerts == null ? List.of() : List.copyOf(alerts);
     }
 
     @Override
     public synchronized void onBookingEvent(BookingEvent event) {
-        if (event.type() != BookingEventType.SEAT_RELEASED) {
+        Objects.requireNonNull(event, "Event is required");
+        if (event.type() != BookingEventType.SEAT_RELEASED
+                && event.type() != BookingEventType.BOOKING_CANCELLED) {
             return;
         }
         Set<String> waiting = waitlists.get(event.showtimeId());
@@ -88,13 +110,16 @@ public class WaitlistNotificationObserver implements BookingObserver {
                     .add("A seat is available for showtime " + event.showtimeId());
             notified++;
         }
-        PatternTraceLogger.getInstance().record("Observer", "WaitlistNotificationObserver",
-                "Seat released for " + event.showtimeId() + ", alerted " + notified + " waiting sessions");
+        if (notified > 0) {
+            PatternTraceLogger.getInstance().record("Observer", "WaitlistNotificationObserver",
+                    event.type() + " for " + event.showtimeId() + ", alerted " + notified + " waiting sessions");
+        }
     }
 
-    private static void requireText(String value, String name) {
+    private static String requireText(String value, String name) {
         if (value == null || value.isBlank()) {
             throw new IllegalArgumentException(name + " is required");
         }
+        return value.trim();
     }
 }

@@ -4,12 +4,12 @@ import com.cineverse.util.PatternTraceLogger;
 
 import java.math.BigDecimal;
 import java.util.Objects;
-import java.util.concurrent.atomic.AtomicInteger;
 
 /**
  * Concrete observer that keeps live counts of holds, bookings and cancellations,
  * plus running revenue.
  */
+// [Pattern: Observer - ConcreteObserver] Aggregates live hold, booking, cancellation, and revenue metrics.
 public class AnalyticsAuditObserver implements BookingObserver {
 
     /**
@@ -21,11 +21,15 @@ public class AnalyticsAuditObserver implements BookingObserver {
      * @param revenue       net revenue recorded so far
      */
     public record Snapshot(int holds, int bookings, int cancellations, BigDecimal revenue) {
+
+        public Snapshot {
+            Objects.requireNonNull(revenue, "Revenue is required");
+        }
     }
 
-    private final AtomicInteger holds = new AtomicInteger();
-    private final AtomicInteger bookings = new AtomicInteger();
-    private final AtomicInteger cancellations = new AtomicInteger();
+    private int holds;
+    private int bookings;
+    private int cancellations;
     private BigDecimal revenue = BigDecimal.ZERO;
 
     /**
@@ -39,20 +43,33 @@ public class AnalyticsAuditObserver implements BookingObserver {
     }
 
     /**
+     * Adds a finite double amount to the revenue total. Use a negative amount for refunds.
+     *
+     * @param amount finite amount to add
+     */
+    public synchronized void recordRevenue(double amount) {
+        if (!Double.isFinite(amount)) {
+            throw new IllegalArgumentException("Amount must be finite");
+        }
+        recordRevenue(BigDecimal.valueOf(amount));
+    }
+
+    /**
      * Returns the current counters.
      *
      * @return snapshot of the analytics
      */
     public synchronized Snapshot snapshot() {
-        return new Snapshot(holds.get(), bookings.get(), cancellations.get(), revenue);
+        return new Snapshot(holds, bookings, cancellations, revenue);
     }
 
     @Override
-    public void onBookingEvent(BookingEvent event) {
+    public synchronized void onBookingEvent(BookingEvent event) {
+        Objects.requireNonNull(event, "Event is required");
         switch (event.type()) {
-            case SEAT_HELD -> holds.incrementAndGet();
-            case BOOKING_CONFIRMED -> bookings.incrementAndGet();
-            case BOOKING_CANCELLED -> cancellations.incrementAndGet();
+            case SEAT_HELD -> holds++;
+            case BOOKING_CONFIRMED -> bookings++;
+            case BOOKING_CANCELLED -> cancellations++;
             default -> {
                 return;
             }

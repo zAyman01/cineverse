@@ -4,6 +4,8 @@ package com.cineverse.pattern.observer;
  * Observer contract: receives every {@link BookingEvent} published by the
  * {@link BookingEventManager}.
  */
+// [Pattern: Observer - Observer] Subscriber contract notified of booking lifecycle events.
+@FunctionalInterface
 public interface BookingObserver {
 
     /**
