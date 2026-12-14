@@ -29,18 +29,38 @@ public class UserSession {
         this.preferences = UserPreferences.none();
     }
 
+    /**
+     * Returns the unique identifier for this session.
+     *
+     * @return trimmed session identifier
+     */
     public String getSessionId() {
         return sessionId;
     }
 
+    /**
+     * Returns the customer owning this session.
+     *
+     * @return session user
+     */
     public User getUser() {
         return user;
     }
 
+    /**
+     * Returns the UTC instant when this session was created.
+     *
+     * @return creation timestamp
+     */
     public Instant getCreatedAt() {
         return createdAt;
     }
 
+    /**
+     * Returns the user's current viewing preferences.
+     *
+     * @return active {@link UserPreferences}
+     */
     public UserPreferences getPreferences() {
         return preferences;
     }

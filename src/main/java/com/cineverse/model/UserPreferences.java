@@ -5,6 +5,7 @@ import com.cineverse.model.theater.TheaterType;
 
 import java.util.Collections;
 import java.util.EnumSet;
+import java.util.Objects;
 import java.util.Set;
 
 /**
@@ -23,6 +24,9 @@ public record UserPreferences(
         if (favoriteGenres == null || favoriteGenres.isEmpty()) {
             favoriteGenres = Set.of();
         } else {
+            for (MovieGenre genre : favoriteGenres) {
+                Objects.requireNonNull(genre, "Favorite genres must not contain null");
+            }
             favoriteGenres = Collections.unmodifiableSet(EnumSet.copyOf(favoriteGenres));
         }
     }

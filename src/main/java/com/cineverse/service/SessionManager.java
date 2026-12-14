@@ -1,9 +1,9 @@
 package com.cineverse.service;
 
+import com.cineverse.model.SeatTier;
 import com.cineverse.model.Showtime;
 import com.cineverse.model.User;
 import com.cineverse.model.UserPreferences;
-import com.cineverse.model.SeatTier;
 import com.cineverse.model.UserSession;
 import com.cineverse.model.theater.TheaterType;
 import com.cineverse.util.PatternTraceLogger;
@@ -11,10 +11,12 @@ import com.cineverse.util.PatternTraceLogger;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
+import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.NoSuchElementException;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Supplier;
 
@@ -92,6 +94,19 @@ public class SessionManager {
     }
 
     /**
+     * Returns the session with the given id, if present.
+     *
+     * @param sessionId session identifier
+     * @return matching {@link UserSession}, or empty if blank or unknown
+     */
+    public Optional<UserSession> findSession(String sessionId) {
+        if (sessionId == null || sessionId.isBlank()) {
+            return Optional.empty();
+        }
+        return Optional.ofNullable(sessions.get(sessionId.trim()));
+    }
+
+    /**
      * Returns the session with the given id.
      *
      * @param sessionId session identifier
@@ -99,11 +114,24 @@ public class SessionManager {
      * @throws NoSuchElementException if the session does not exist
      */
     public UserSession requireSession(String sessionId) {
-        UserSession session = sessionId == null ? null : sessions.get(sessionId.trim());
+        UserSession session = findSession(sessionId).orElse(null);
         if (session == null) {
             throw new NoSuchElementException("Unknown session '" + sessionId + "'");
         }
         return session;
+    }
+
+    /**
+     * Removes a session from the registry if present.
+     *
+     * @param sessionId session identifier
+     * @return {@code true} if a session was removed
+     */
+    public boolean removeSession(String sessionId) {
+        if (sessionId == null || sessionId.isBlank()) {
+            return false;
+        }
+        return sessions.remove(sessionId.trim()) != null;
     }
 
     /**
@@ -132,26 +160,36 @@ public class SessionManager {
      * @return showtimes ordered best match first
      */
     public List<Showtime> getRecommendedShowtimes(String sessionId) {
-        return getRecommendedShowtimes(sessionId, showtimeSource.get());
+        Collection<Showtime> supplied = showtimeSource.get();
+        return getRecommendedShowtimes(sessionId, supplied == null ? List.of() : supplied);
     }
 
     /**
-     * Ranks the given showtimes by preference match for a session. Ties are ordered by start time.
+     * Ranks the given showtimes by preference match for a session. Ties are ordered by start time,
+     * then by showtime identifier.
      *
      * @param sessionId session identifier
-     * @param showtimes showtimes to rank, must not be null
-     * @return a new list ordered best match first
+     * @param showtimes showtimes to rank, must not be null and contain no null entries
+     * @return an immutable list ordered best match first
      * @throws NoSuchElementException if the session does not exist
      */
     public List<Showtime> getRecommendedShowtimes(String sessionId, Collection<Showtime> showtimes) {
         Objects.requireNonNull(showtimes, "Showtimes are required");
-        UserPreferences prefs = requireSession(sessionId).getPreferences();
-        List<Showtime> ranked = new ArrayList<>(showtimes);
-        ranked.sort(Comparator.comparingInt((Showtime s) -> score(s, prefs)).reversed()
-                .thenComparing(Showtime::getStartsAt));
+        UserSession session = requireSession(sessionId);
+        UserPreferences prefs = session.getPreferences();
+        List<Showtime> ranked = new ArrayList<>(showtimes.size());
+        Map<Showtime, Integer> scores = new IdentityHashMap<>(showtimes.size());
+        for (Showtime showtime : showtimes) {
+            Objects.requireNonNull(showtime, "Showtime entry must not be null");
+            ranked.add(showtime);
+            scores.put(showtime, score(showtime, prefs));
+        }
+        ranked.sort(Comparator.comparingInt((Showtime s) -> scores.get(s)).reversed()
+                .thenComparing(Showtime::getStartsAt)
+                .thenComparing(Showtime::getId));
         PatternTraceLogger.getInstance().record("Singleton", "SessionManager",
-                "Ranked " + ranked.size() + " showtimes for session " + sessionId.trim());
-        return ranked;
+                "Ranked " + ranked.size() + " showtimes for session " + session.getSessionId());
+        return List.copyOf(ranked);
     }
 
     private static int score(Showtime showtime, UserPreferences prefs) {
@@ -163,9 +201,13 @@ public class SessionManager {
         if (prefs.preferredTheaterType() != null && prefs.preferredTheaterType() == hallType) {
             points += THEATER_MATCH_POINTS;
         }
-        // VIP halls are built entirely from VIP recliners (see Showtime.resolveTier).
-        if (prefs.preferredSeatTier() == SeatTier.VIP_RECLINER && hallType == TheaterType.VIP) {
-            points += SEAT_MATCH_POINTS;
+        SeatTier preferredTier = prefs.preferredSeatTier();
+        if (preferredTier != null) {
+            boolean hasAvailableTier = showtime.getSeatList().stream()
+                    .anyMatch(seat -> seat.getTier() == preferredTier && "AVAILABLE".equals(seat.getStateName()));
+            if (hasAvailableTier) {
+                points += SEAT_MATCH_POINTS;
+            }
         }
         return points;
     }
