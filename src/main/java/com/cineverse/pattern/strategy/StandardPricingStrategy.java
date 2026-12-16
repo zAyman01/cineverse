@@ -2,6 +2,7 @@
 package com.cineverse.pattern.strategy;
 
 import com.cineverse.model.SeatTier;
+import com.cineverse.util.PatternTraceLogger;
 
 /**
  * Applies standard ticket pricing without additional discounts or surcharges.
@@ -68,6 +69,17 @@ public class StandardPricingStrategy implements PricingStrategy {
                 * hallMultiplier
                 * seatTier.getPriceMultiplier();
 
-        return Math.round(price * 100.0) / 100.0;
+        double finalPrice = Math.round(price * 100.0) / 100.0;
+
+        PatternTraceLogger.getInstance().record(
+                "Strategy",
+                "StandardPricingStrategy",
+                "Calculated standard ticket price: " + finalPrice
+                        + " (basePrice=" + basePrice
+                        + ", hallMultiplier=" + hallMultiplier
+                        + ", seatTier=" + seatTier + ")"
+        );
+
+        return finalPrice;
     }
 }
