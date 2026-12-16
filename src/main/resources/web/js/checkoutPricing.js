@@ -291,3 +291,15 @@ document.addEventListener("DOMContentLoaded", () => {
 
     checkoutForm?.addEventListener("submit", submitPayment);
 });
+
+
+document.addEventListener("DOMContentLoaded", () => {
+    ["showtimeId", "seatIds"].forEach(id => {
+        document.getElementById(id)?.addEventListener("change", previewPricing);
+    });
+
+    document.querySelectorAll("[data-addon]").forEach(addon => {
+        addon.addEventListener("change", previewPricing);
+    });
+});
+
