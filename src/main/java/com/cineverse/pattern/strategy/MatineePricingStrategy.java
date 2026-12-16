@@ -31,6 +31,11 @@ public class MatineePricingStrategy implements PricingStrategy {
         this.discountRate = discountRate;
     }
 
+    /**
+     * Returns the name of this pricing strategy.
+     *
+     * @return Matinee Pricing
+     */
     @Override
     public String getStrategyName() {
         return "Matinee Pricing";

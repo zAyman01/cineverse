@@ -31,6 +31,11 @@ public class StudentDiscountStrategy implements PricingStrategy {
         this.discountRate = discountRate;
     }
 
+    /**
+     * Returns the name of this pricing strategy.
+     *
+     * @return Student Discount
+     */
     @Override
     public String getStrategyName() {
         return "Student Discount";

@@ -29,6 +29,11 @@ public class WeekendSurgePricingStrategy implements PricingStrategy {
         this.surgeRate = surgeRate;
     }
 
+    /**
+     * Returns the name of this pricing strategy.
+     *
+     * @return Weekend Surge Pricing
+     */
     @Override
     public String getStrategyName() {
         return "Weekend Surge Pricing";

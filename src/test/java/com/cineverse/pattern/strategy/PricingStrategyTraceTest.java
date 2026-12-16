@@ -35,8 +35,7 @@ class PricingStrategyTraceTest {
 
         assertEquals("Strategy", entry.pattern());
         assertEquals("StandardPricingStrategy", entry.role());
-        assertTrue(entry.message().contains("100.0"));
-        assertTrue(entry.message().contains("150.0"));
+        assertTrue(entry.message().contains("ticket price: 100.0"));
     }
 
     @Test

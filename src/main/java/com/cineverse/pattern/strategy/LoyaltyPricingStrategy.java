@@ -31,6 +31,11 @@ public class LoyaltyPricingStrategy implements PricingStrategy {
         this.discountRate = discountRate;
     }
 
+    /**
+     * Returns the name of this pricing strategy.
+     *
+     * @return Loyalty Pricing
+     */
     @Override
     public String getStrategyName() {
         return "Loyalty Pricing";
