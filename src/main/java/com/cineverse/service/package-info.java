@@ -3,9 +3,9 @@
  *
  * <p><b>Design Pattern:</b> Singleton Pattern (Mandatory #1 &amp; #2) plus booking/ticket services.
  *
- * <p>Upcoming Singleton classes:
+ * <p>Singleton classes:
  * <ul>
- *   <li>{@code TicketBookingSystem} — Mandatory Singleton #1: central coordinator for movies, theater halls, showtimes, thread-safe seat locking, and confirmed bookings.</li>
+ *   <li>{@code TicketBookingSystem} — Mandatory Singleton #1: central coordinator for the catalog, live showtimes, thread-safe seat locking, pricing, payment, and confirmed bookings.</li>
  *   <li>{@code SessionManager} — Mandatory Singleton #2: manages active user sessions, authentication state, {@code UserPreferences}, genre-based recommendations, and in-progress booking carts.</li>
  * </ul>
  *
