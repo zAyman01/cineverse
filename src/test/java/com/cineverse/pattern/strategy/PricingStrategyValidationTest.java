@@ -14,11 +14,7 @@ class PricingStrategyValidationTest {
                 new StandardPricingStrategy();
 
         assertThrows(IllegalArgumentException.class, () ->
-                strategy.calculateSeatPrice(
-                        -100.0,
-                        1.0,
-                        SeatTier.STANDARD
-                )
+                strategy.calculateSeatPrice(-100.0, 1.0, SeatTier.STANDARD)
         );
     }
 
@@ -28,11 +24,7 @@ class PricingStrategyValidationTest {
                 new StandardPricingStrategy();
 
         assertThrows(IllegalArgumentException.class, () ->
-                strategy.calculateSeatPrice(
-                        100.0,
-                        -1.0,
-                        SeatTier.STANDARD
-                )
+                strategy.calculateSeatPrice(100.0, -1.0, SeatTier.STANDARD)
         );
     }
 
@@ -42,25 +34,45 @@ class PricingStrategyValidationTest {
                 new StandardPricingStrategy();
 
         assertThrows(IllegalArgumentException.class, () ->
-                strategy.calculateSeatPrice(
-                        100.0,
-                        1.0,
-                        null
-                )
+                strategy.calculateSeatPrice(100.0, 1.0, null)
         );
     }
 
     @Test
-    void shouldRejectInvalidDiscountRate() {
-        assertThrows(IllegalArgumentException.class, () ->
-                new StudentDiscountStrategy(1.5)
-        );
+    void shouldRejectInvalidMatineeDiscountRate() {
+        assertThrows(IllegalArgumentException.class,
+                () -> new MatineePricingStrategy(1.5));
+    }
+
+    @Test
+    void shouldRejectInvalidStudentDiscountRate() {
+        assertThrows(IllegalArgumentException.class,
+                () -> new StudentDiscountStrategy(-0.1));
+    }
+
+    @Test
+    void shouldRejectInvalidLoyaltyDiscountRate() {
+        assertThrows(IllegalArgumentException.class,
+                () -> new LoyaltyPricingStrategy(1.1));
     }
 
     @Test
     void shouldRejectNegativeSurgeRate() {
+        assertThrows(IllegalArgumentException.class,
+                () -> new WeekendSurgePricingStrategy(-0.2));
+    }
+
+    @Test
+    void shouldRejectInfiniteBasePrice() {
+        StandardPricingStrategy strategy =
+                new StandardPricingStrategy();
+
         assertThrows(IllegalArgumentException.class, () ->
-                new WeekendSurgePricingStrategy(-0.2)
+                strategy.calculateSeatPrice(
+                        Double.POSITIVE_INFINITY,
+                        1.0,
+                        SeatTier.STANDARD
+                )
         );
     }
 }
