@@ -2,6 +2,7 @@
 package com.cineverse.pattern.strategy;
 
 import com.cineverse.model.SeatTier;
+import com.cineverse.util.PatternTraceLogger;
 
 /**
  * Applies discounted pricing for daytime movie showtimes.
@@ -84,6 +85,18 @@ public class MatineePricingStrategy implements PricingStrategy {
         double discountedPrice =
                 regularPrice * (1.0 - discountRate);
 
-        return Math.round(discountedPrice * 100.0) / 100.0;
+        double finalPrice = Math.round(discountedPrice * 100.0) / 100.0;
+
+        PatternTraceLogger.getInstance().record(
+                "Strategy",
+                "MatineePricingStrategy",
+                "Calculated matinee ticket price: " + finalPrice
+                        + " (basePrice=" + basePrice
+                        + ", hallMultiplier=" + hallMultiplier
+                        + ", seatTier=" + seatTier
+                        + ", discountRate=" + discountRate + ")"
+        );
+
+        return finalPrice;
     }
 }
