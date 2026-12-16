@@ -9,6 +9,10 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
+import com.cineverse.pattern.strategy.WeekendSurgePricingStrategy;
+import com.cineverse.pattern.strategy.StudentDiscountStrategy;
+import com.cineverse.pattern.strategy.LoyaltyPricingStrategy;
+
 class PricingServiceTest {
 
     @Test
@@ -38,6 +42,42 @@ class PricingServiceTest {
 
         assertEquals(80.0, price, 0.001);
     }
+
+    @Test
+void shouldCalculatePriceUsingWeekendSurgeStrategy() {
+    PricingService service =
+            new PricingService(new WeekendSurgePricingStrategy(0.25));
+
+    double price = service.calculatePrice(
+            100.0, 1.0, SeatTier.STANDARD
+    );
+
+    assertEquals(125.0, price, 0.001);
+}
+
+@Test
+void shouldCalculatePriceUsingStudentDiscountStrategy() {
+    PricingService service =
+            new PricingService(new StudentDiscountStrategy(0.15));
+
+    double price = service.calculatePrice(
+            100.0, 1.0, SeatTier.STANDARD
+    );
+
+    assertEquals(85.0, price, 0.001);
+}
+
+@Test
+void shouldCalculatePriceUsingLoyaltyPricingStrategy() {
+    PricingService service =
+            new PricingService(new LoyaltyPricingStrategy(0.10));
+
+    double price = service.calculatePrice(
+            100.0, 1.0, SeatTier.STANDARD
+    );
+
+    assertEquals(90.0, price, 0.001);
+}
 
     @Test
     void shouldAllowChangingPricingStrategy() {
