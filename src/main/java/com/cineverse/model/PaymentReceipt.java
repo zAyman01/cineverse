@@ -16,7 +16,18 @@ public final class PaymentReceipt {
     private final Instant timestamp;
     private final String status;
 
-
+    /**
+     * Creates a payment receipt.
+     *
+     * @param transactionId unique transaction identifier
+     * @param method payment method name
+     * @param amount amount paid, positive and finite
+     * @param maskedReference masked card, wallet, or gift card reference
+     * @param timestamp time the payment completed
+     * @param status payment status
+     * @throws IllegalArgumentException if a text field is blank or the amount is invalid
+     * @throws NullPointerException if the timestamp is null
+     */
     public PaymentReceipt(
             String transactionId,
             String method,
@@ -52,26 +63,56 @@ public final class PaymentReceipt {
         this.status = status;
     }
 
+    /**
+     * Returns the unique transaction identifier.
+     *
+     * @return transaction identifier
+     */
     public String getTransactionId() {
         return transactionId;
     }
 
+    /**
+     * Returns the payment method name.
+     *
+     * @return payment method name
+     */
     public String getMethod() {
         return method;
     }
 
+    /**
+     * Returns the amount paid.
+     *
+     * @return amount paid
+     */
     public double getAmount() {
         return amount;
     }
 
+    /**
+     * Returns the masked payment reference.
+     *
+     * @return masked reference
+     */
     public String getMaskedReference() {
         return maskedReference;
     }
 
+    /**
+     * Returns the time the payment completed.
+     *
+     * @return payment timestamp
+     */
     public Instant getTimestamp() {
         return timestamp;
     }
 
+    /**
+     * Returns the payment status.
+     *
+     * @return payment status
+     */
     public String getStatus() {
         return status;
     }

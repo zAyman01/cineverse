@@ -20,7 +20,7 @@ public class GiftCardPayment implements PaymentStrategy {
      * Creates a gift card payment strategy.
      *
      * @param giftCardCode gift card code containing 8 to 20 letters or digits
-     * @param initialBalance available gift card balance
+     * @param initialBalance available gift card balance, rounded to two decimal places
      * @throws IllegalArgumentException if the code or balance is invalid
      */
     public GiftCardPayment(String giftCardCode, double initialBalance) {
@@ -39,7 +39,7 @@ public class GiftCardPayment implements PaymentStrategy {
 
         this.maskedReference =
                 "****" + giftCardCode.substring(giftCardCode.length() - 4);
-        this.balance = initialBalance;
+        this.balance = PaymentValidation.roundToCents(initialBalance);
     }
 
     /**
@@ -52,36 +52,35 @@ public class GiftCardPayment implements PaymentStrategy {
         return "Gift Card";
     }
 
-
+    /**
+     * Charges the gift card and deducts the amount from its balance.
+     *
+     * @param amount payment amount, rounded to two decimal places before charging
+     * @param customerName name of the paying customer
+     * @return receipt for the completed payment
+     * @throws IllegalArgumentException if the amount or customer name is invalid,
+     *         or the balance is insufficient
+     */
     @Override
     public synchronized PaymentReceipt pay(
             double amount,
             String customerName
     ) {
-        if (!Double.isFinite(amount) || amount <= 0) {
-            throw new IllegalArgumentException(
-                    "Payment amount must be positive and finite."
-            );
-        }
+        double chargedAmount = PaymentValidation.requireAmount(amount);
+        PaymentValidation.requireCustomerName(customerName);
 
-        if (customerName == null || customerName.isBlank()) {
-            throw new IllegalArgumentException(
-                    "Customer name is required."
-            );
-        }
-
-        if (amount > balance) {
+        if (chargedAmount > balance) {
             throw new IllegalArgumentException(
                     "Insufficient gift card balance."
             );
         }
 
-        balance = Math.round((balance - amount) * 100.0) / 100.0;
+        balance = PaymentValidation.roundToCents(balance - chargedAmount);
 
         PaymentReceipt receipt = new PaymentReceipt(
                 UUID.randomUUID().toString(),
                 getMethodName(),
-                amount,
+                chargedAmount,
                 maskedReference,
                 Instant.now(),
                 "SUCCESS"
@@ -91,7 +90,7 @@ public class GiftCardPayment implements PaymentStrategy {
                 "Strategy",
                 "GiftCardPayment",
                 "Gift card payment completed for " + customerName
-                        + ", amount=" + amount
+                        + ", amount=" + chargedAmount
                         + ", remainingBalance=" + balance
                         + ", reference=" + maskedReference
         );
@@ -99,7 +98,11 @@ public class GiftCardPayment implements PaymentStrategy {
         return receipt;
     }
 
-  
+    /**
+     * Returns the remaining gift card balance.
+     *
+     * @return remaining balance
+     */
     public synchronized double getBalance() {
         return balance;
     }

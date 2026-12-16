@@ -5,7 +5,6 @@ on:
   push:
     branches:
       - main
-      - feature/habiba-payment-strategy
   pull_request:
     branches:
       - main

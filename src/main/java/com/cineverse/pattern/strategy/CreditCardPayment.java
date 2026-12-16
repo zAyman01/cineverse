@@ -15,7 +15,12 @@ public class CreditCardPayment implements PaymentStrategy {
 
     private final String maskedReference;
 
-
+    /**
+     * Creates a credit card payment strategy.
+     *
+     * @param cardNumber card number containing 12 to 19 digits
+     * @throws IllegalArgumentException if the card number is invalid
+     */
     public CreditCardPayment(String cardNumber) {
         if (cardNumber == null || !cardNumber.matches("\\d{12,19}")) {
             throw new IllegalArgumentException(
@@ -27,31 +32,33 @@ public class CreditCardPayment implements PaymentStrategy {
                 "****" + cardNumber.substring(cardNumber.length() - 4);
     }
 
-
+    /**
+     * Returns the payment method name.
+     *
+     * @return Credit Card
+     */
     @Override
     public String getMethodName() {
         return "Credit Card";
     }
 
-
+    /**
+     * Charges the credit card.
+     *
+     * @param amount payment amount, rounded to two decimal places before charging
+     * @param customerName name of the paying customer
+     * @return receipt for the completed payment
+     * @throws IllegalArgumentException if the amount or customer name is invalid
+     */
     @Override
     public PaymentReceipt pay(double amount, String customerName) {
-        if (!Double.isFinite(amount) || amount <= 0) {
-            throw new IllegalArgumentException(
-                    "Payment amount must be positive and finite."
-            );
-        }
-
-        if (customerName == null || customerName.isBlank()) {
-            throw new IllegalArgumentException(
-                    "Customer name is required."
-            );
-        }
+        double chargedAmount = PaymentValidation.requireAmount(amount);
+        PaymentValidation.requireCustomerName(customerName);
 
         PaymentReceipt receipt = new PaymentReceipt(
                 UUID.randomUUID().toString(),
                 getMethodName(),
-                amount,
+                chargedAmount,
                 maskedReference,
                 Instant.now(),
                 "SUCCESS"
@@ -61,7 +68,7 @@ public class CreditCardPayment implements PaymentStrategy {
                 "Strategy",
                 "CreditCardPayment",
                 "Credit card payment completed for " + customerName
-                        + ", amount=" + amount
+                        + ", amount=" + chargedAmount
                         + ", reference=" + maskedReference
         );
 
