@@ -6,12 +6,12 @@ import com.cineverse.model.SeatTier;
 /**
  * Defines interchangeable pricing algorithms for CineVerse tickets.
  *
- * <p>Each implementation applies a different pricing rule while
- * considering the showtime base price and the selected seat tier.
+ * <p>Each implementation applies a different pricing rule
+ * considering the base price, hall multiplier, and seat tier.
  *
  * @author CineVerse Team
  */
- // [Pattern: Strategy - Strategy Interface]
+// [Pattern: Strategy - Strategy Interface]
 public interface PricingStrategy {
 
     /**
@@ -22,14 +22,23 @@ public interface PricingStrategy {
     String getStrategyName();
 
     /**
+     * Returns a description of the pricing strategy.
+     *
+     * @return the strategy description
+     */
+    String getDescription();
+
+    /**
      * Calculates the final price of a seat.
      *
-     * @param showtimeBasePrice the base ticket price calculated by Showtime
+     * @param basePrice the base movie ticket price
+     * @param hallMultiplier the theater hall price multiplier
      * @param seatTier the selected seat category
      * @return the calculated seat price
      */
     double calculateSeatPrice(
-            double showtimeBasePrice,
+            double basePrice,
+            double hallMultiplier,
             SeatTier seatTier
     );
 }
