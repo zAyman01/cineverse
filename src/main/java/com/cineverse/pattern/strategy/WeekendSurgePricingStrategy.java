@@ -2,6 +2,7 @@
 package com.cineverse.pattern.strategy;
 
 import com.cineverse.model.SeatTier;
+import com.cineverse.util.PatternTraceLogger;
 
 /**
  * Applies additional pricing during weekend movie showtimes.
@@ -82,6 +83,18 @@ public class WeekendSurgePricingStrategy implements PricingStrategy {
         double increasedPrice =
                 regularPrice * (1.0 + surgeRate);
 
-        return Math.round(increasedPrice * 100.0) / 100.0;
+        double finalPrice = Math.round(increasedPrice * 100.0) / 100.0;
+
+        PatternTraceLogger.getInstance().record(
+                "Strategy",
+                "WeekendSurgePricingStrategy",
+                "Calculated weekend ticket price: " + finalPrice
+                        + " (basePrice=" + basePrice
+                        + ", hallMultiplier=" + hallMultiplier
+                        + ", seatTier=" + seatTier
+                        + ", surgeRate=" + surgeRate + ")"
+        );
+
+        return finalPrice;
     }
 }
