@@ -1,6 +1,8 @@
 
 const API_BASE_URL = "/api";
 
+let currentPricingResult = null;
+
 document.addEventListener("DOMContentLoaded", () => {
     loadPricingStrategies();
 });
@@ -84,10 +86,11 @@ async function previewPricing() {
 
         const result = await response.json();
 
-        if (!response.ok) {
-            throw new Error(result.message || "Pricing preview failed.");
-        }
+      if (!response.ok) {
+         throw new Error(result.message || "Pricing preview failed.");
+}
 
+      currentPricingResult = result;
 
       renderPricingBreakdown(result);
 
@@ -342,4 +345,14 @@ document.addEventListener("DOMContentLoaded", () => {
         addon.addEventListener("change", previewPricing);
     });
 });
+
+function updatePaymentAmount(amount) {
+    const amountInput = document.getElementById("paymentAmount");
+
+    if (!amountInput || !Number.isFinite(Number(amount))) {
+        return;
+    }
+
+    amountInput.value = Number(amount).toFixed(2);
+}
 
