@@ -22,20 +22,39 @@ public class StandardPricingStrategy implements PricingStrategy {
     }
 
     /**
-     * Calculates the standard seat price using the seat tier multiplier.
+     * Returns a description of standard pricing.
      *
-     * @param showtimeBasePrice the base price calculated by Showtime
+     * @return the strategy description
+     */
+    @Override
+    public String getDescription() {
+        return "Standard ticket pricing based on the movie price, "
+                + "hall type, and seat category.";
+    }
+
+    /**
+     * Calculates the standard seat price.
+     *
+     * @param basePrice the base movie ticket price
+     * @param hallMultiplier the theater hall price multiplier
      * @param seatTier the selected seat category
      * @return the final standard ticket price
      */
     @Override
     public double calculateSeatPrice(
-            double showtimeBasePrice,
+            double basePrice,
+            double hallMultiplier,
             SeatTier seatTier
     ) {
-        if (!Double.isFinite(showtimeBasePrice) || showtimeBasePrice < 0) {
+        if (!Double.isFinite(basePrice) || basePrice < 0) {
             throw new IllegalArgumentException(
-                    "Showtime base price must be finite and non-negative."
+                    "Base price must be finite and non-negative."
+            );
+        }
+
+        if (!Double.isFinite(hallMultiplier) || hallMultiplier < 0) {
+            throw new IllegalArgumentException(
+                    "Hall multiplier must be finite and non-negative."
             );
         }
 
@@ -45,7 +64,9 @@ public class StandardPricingStrategy implements PricingStrategy {
             );
         }
 
-        double price = showtimeBasePrice * seatTier.getPriceMultiplier();
+        double price = basePrice
+                * hallMultiplier
+                * seatTier.getPriceMultiplier();
 
         return Math.round(price * 100.0) / 100.0;
     }
