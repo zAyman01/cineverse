@@ -35,15 +35,39 @@ public class LoyaltyPricingStrategy implements PricingStrategy {
         return "Loyalty Pricing";
     }
 
+    /**
+     * Returns a description of loyalty pricing.
+     *
+     * @return the strategy description
+     */
+    @Override
+    public String getDescription() {
+        return "Discounted ticket pricing for eligible loyalty customers.";
+    }
+
+    /**
+     * Calculates the discounted loyalty seat price.
+     *
+     * @param basePrice the base movie ticket price
+     * @param hallMultiplier the theater hall price multiplier
+     * @param seatTier the selected seat category
+     * @return the discounted ticket price
+     */
     @Override
     public double calculateSeatPrice(
-            double showtimeBasePrice,
+            double basePrice,
+            double hallMultiplier,
             SeatTier seatTier
     ) {
-        if (!Double.isFinite(showtimeBasePrice)
-                || showtimeBasePrice < 0.0) {
+        if (!Double.isFinite(basePrice) || basePrice < 0.0) {
             throw new IllegalArgumentException(
-                    "Showtime base price must be finite and non-negative."
+                    "Base price must be finite and non-negative."
+            );
+        }
+
+        if (!Double.isFinite(hallMultiplier) || hallMultiplier < 0.0) {
+            throw new IllegalArgumentException(
+                    "Hall multiplier must be finite and non-negative."
             );
         }
 
@@ -53,8 +77,9 @@ public class LoyaltyPricingStrategy implements PricingStrategy {
             );
         }
 
-        double regularPrice =
-                showtimeBasePrice * seatTier.getPriceMultiplier();
+        double regularPrice = basePrice
+                * hallMultiplier
+                * seatTier.getPriceMultiplier();
 
         double discountedPrice =
                 regularPrice * (1.0 - discountRate);
