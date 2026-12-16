@@ -32,15 +32,17 @@ CineVerse exceeds the course requirement of at least 5 Design Patterns by implem
 classDiagram
     class TicketBookingSystem {
         -TicketBookingSystem instance
-        -Map~String, Movie~ movies
-        -Map~String, TheaterHall~ theaters
+        -Catalog catalog
         -Map~String, Showtime~ showtimes
-        -Map~String, Booking~ bookings
+        -Map~String, BookingConfirmation~ bookings
         -TicketBookingSystem()
         +getInstance() TicketBookingSystem
-        +holdSeats(sessionId, showtimeId, seatIds) List~Seat~
-        +confirmBooking(builder) Booking
-        +cancelBooking(bookingId) void
+        +holdSeats(showtimeId, sessionId, seatIds) List~SeatView~
+        +releaseSeats(showtimeId, sessionId, seatIds) List~SeatView~
+        +previewPrice(showtimeId, seatIds, pricingStrategy, addOns) PriceQuote
+        +confirmBooking(showtimeId, sessionId, customerName, seatIds, pricingStrategy, addOns, paymentStrategy) BookingConfirmation
+        +cancelBooking(bookingId) BookingConfirmation
+        +joinWaitlist(showtimeId, sessionId) boolean
     }
 
     class SessionManager {
@@ -55,7 +57,7 @@ classDiagram
 ```
 
 ### Runtime Walkthrough
-1. `SeedDataLoader` obtains `TicketBookingSystem.getInstance()` at startup to register initial movies, halls, and showtimes.
+1. `TicketBookingSystem.getInstance()` loads the initial movies, halls, and showtimes from `SeedDataLoader.load()` the first time it is called.
 2. When a browser tab connects, `CineVerseServer` asks `SessionManager.getInstance()` for the user's `UserSession` and `UserPreferences`.
 3. Concurrent seat-hold requests route through `TicketBookingSystem.getInstance()`, ensuring thread-safe locking on the target `Showtime`.
 
