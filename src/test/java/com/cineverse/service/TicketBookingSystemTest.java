@@ -19,7 +19,6 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
-import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
@@ -266,9 +265,7 @@ class TicketBookingSystemTest {
             assertEquals(alice, seat(id).getHeldBySessionId());
             assertNull(seat(id).getBookedBySessionId());
         }
-        Instant restored = seat("C1").getHoldExpiresAt();
-        assertFalse(restored.isAfter(expiry), "a failed payment must not extend the hold");
-        assertTrue(Duration.between(restored, expiry).toSeconds() <= 2);
+        assertEquals(expiry, seat("C1").getHoldExpiresAt(), "a failed payment must not change the expiry");
         assertEquals(0, countEvents(BookingEventType.BOOKING_CONFIRMED));
 
         confirm(alice, List.of("C1", "C2"), new RecordingPayment());

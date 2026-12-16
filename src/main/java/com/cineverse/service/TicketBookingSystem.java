@@ -27,7 +27,6 @@ import com.cineverse.pattern.strategy.PricingStrategy;
 import com.cineverse.util.PatternTraceLogger;
 import com.cineverse.util.SeedDataLoader;
 
-import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -456,10 +455,9 @@ public class TicketBookingSystem {
 
     private static void restoreHold(Seat seat, String sessionId, Instant holdExpiresAt) {
         seat.cancelBooking();
-        long secondsLeft = Duration.between(seat.now(), holdExpiresAt).toSeconds();
-        if (secondsLeft > 0) {
-            seat.hold(sessionId, secondsLeft);
-        }
+        seat.hold(sessionId, HOLD_SECONDS);
+        // Put the original expiry back, so a failed payment never extends the hold.
+        seat.assignHold(sessionId, holdExpiresAt);
     }
 
     private static PricedOrder price(
