@@ -88,14 +88,8 @@ async function previewPricing() {
             throw new Error(result.message || "Pricing preview failed.");
         }
 
-        if (previewContainer) {
-            previewContainer.replaceChildren();
 
-            const details = document.createElement("pre");
-            details.textContent = JSON.stringify(result, null, 2);
-
-            previewContainer.appendChild(details);
-        }
+      renderPricingBreakdown(result);
 
     } catch (error) {
         console.error("Pricing preview error:", error);
@@ -103,6 +97,52 @@ async function previewPricing() {
         if (previewContainer) {
             previewContainer.textContent = error.message;
         }
+    }
+}
+
+function renderPricingBreakdown(result) {
+    const container = document.getElementById("pricingBreakdown");
+    if (!container) return;
+
+    container.replaceChildren();
+
+    const title = document.createElement("h3");
+    title.textContent = "Pricing Breakdown";
+    container.appendChild(title);
+
+    function addDetails(data, parent) {
+        Object.entries(data).forEach(([key, value]) => {
+            const row = document.createElement("div");
+            row.className = "pricing-detail";
+
+            if (value !== null && typeof value === "object") {
+                const heading = document.createElement("h4");
+                heading.textContent = key;
+                row.appendChild(heading);
+
+                if (Array.isArray(value)) {
+                    value.forEach(item => {
+                        if (item && typeof item === "object") {
+                            addDetails(item, row);
+                        } else {
+                            const line = document.createElement("p");
+                            line.textContent = String(item);
+                            row.appendChild(line);
+                        }
+                    });
+                } else {
+                    addDetails(value, row);
+                }
+            } else {
+                row.textContent = `${key}: ${value ?? "-"}`;
+            }
+
+            parent.appendChild(row);
+        });
+    }
+
+    if (result && typeof result === "object") {
+        addDetails(result, container);
     }
 }
 
