@@ -259,6 +259,16 @@ async function submitPayment(event) {
 
     const receiptContainer = document.getElementById("paymentReceipt");
 
+    if (!currentPricingResult) {
+      alert("Please calculate the ticket price before payment.");
+      return;
+}
+
+    if (!document.getElementById("paymentAmount")?.value) {
+      alert("Pricing result does not contain a valid total amount.");
+      return;
+}
+
     if (!method || !customerName || !Number.isFinite(amount) || amount <= 0) {
         alert("Please complete all payment details.");
         return;
