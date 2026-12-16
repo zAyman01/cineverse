@@ -36,6 +36,7 @@ class PricingStrategyTraceTest {
         assertEquals("Strategy", entry.pattern());
         assertEquals("StandardPricingStrategy", entry.role());
         assertTrue(entry.message().contains("100.0"));
+        assertTrue(entry.message().contains("150.0"));
     }
 
     @Test
@@ -54,6 +55,7 @@ class PricingStrategyTraceTest {
 
         assertEquals("MatineePricingStrategy", entry.role());
         assertTrue(entry.message().contains("discountRate"));
+        assertTrue(entry.message().contains("80.0"));
     }
 
     @Test
@@ -72,6 +74,7 @@ class PricingStrategyTraceTest {
 
         assertEquals("WeekendSurgePricingStrategy", entry.role());
         assertTrue(entry.message().contains("surgeRate"));
+        assertTrue(entry.message().contains("125.0"));
     }
 
     @Test
@@ -90,6 +93,7 @@ class PricingStrategyTraceTest {
 
         assertEquals("StudentDiscountStrategy", entry.role());
         assertTrue(entry.message().contains("discountRate"));
+        assertTrue(entry.message().contains("85.0"));
     }
 
     @Test
@@ -108,5 +112,6 @@ class PricingStrategyTraceTest {
 
         assertEquals("LoyaltyPricingStrategy", entry.role());
         assertTrue(entry.message().contains("discountRate"));
+        assertTrue(entry.message().contains("90.0"));
     }
 }
