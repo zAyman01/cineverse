@@ -33,6 +33,9 @@ import java.util.concurrent.Executors;
  */
 public class CineVerseServer {
 
+    /** Current project phase, shown by {@code /api/health} and the startup banner. */
+    public static final String PHASE = "Phase 3 - REST & SSE Backend API";
+
     private static final String WEB_RESOURCE_ROOT = "/web";
 
     private static final Map<String, String> MIME_TYPES = Map.of(
@@ -149,7 +152,7 @@ public class CineVerseServer {
         payload.put("status", "OK");
         payload.put("app", "CineVerse");
         payload.put("subtitle", "Smart Movie Ticket Booking & Theater Management System");
-        payload.put("phase", "Phase 3 - REST & SSE Backend API");
+        payload.put("phase", PHASE);
         payload.put("timestamp", Instant.now().toString());
         payload.put("javaVersion", System.getProperty("java.version"));
         payload.put("patternsPlanned", List.of(
