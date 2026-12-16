@@ -115,4 +115,20 @@ void shouldCalculatePriceUsingLoyaltyPricingStrategy() {
                 () -> new PricingService(null)
         );
     }
+
+    @Test
+void shouldRejectNullWhenChangingStrategy() {
+    PricingService service =
+            new PricingService(new StandardPricingStrategy());
+
+    assertThrows(
+            NullPointerException.class,
+            () -> service.setPricingStrategy(null)
+    );
+
+    assertEquals(
+            "Standard Pricing",
+            service.getPricingStrategy().getStrategyName()
+    );
+}
 }
