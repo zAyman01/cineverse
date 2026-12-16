@@ -35,15 +35,39 @@ public class MatineePricingStrategy implements PricingStrategy {
         return "Matinee Pricing";
     }
 
+    /**
+     * Returns a description of matinee pricing.
+     *
+     * @return the strategy description
+     */
+    @Override
+    public String getDescription() {
+        return "Discounted ticket pricing for daytime movie showtimes.";
+    }
+
+    /**
+     * Calculates the discounted daytime seat price.
+     *
+     * @param basePrice the base movie ticket price
+     * @param hallMultiplier the theater hall price multiplier
+     * @param seatTier the selected seat category
+     * @return the discounted ticket price
+     */
     @Override
     public double calculateSeatPrice(
-            double showtimeBasePrice,
+            double basePrice,
+            double hallMultiplier,
             SeatTier seatTier
     ) {
-        if (!Double.isFinite(showtimeBasePrice)
-                || showtimeBasePrice < 0.0) {
+        if (!Double.isFinite(basePrice) || basePrice < 0.0) {
             throw new IllegalArgumentException(
-                    "Showtime base price must be finite and non-negative."
+                    "Base price must be finite and non-negative."
+            );
+        }
+
+        if (!Double.isFinite(hallMultiplier) || hallMultiplier < 0.0) {
+            throw new IllegalArgumentException(
+                    "Hall multiplier must be finite and non-negative."
             );
         }
 
@@ -53,8 +77,9 @@ public class MatineePricingStrategy implements PricingStrategy {
             );
         }
 
-        double regularPrice =
-                showtimeBasePrice * seatTier.getPriceMultiplier();
+        double regularPrice = basePrice
+                * hallMultiplier
+                * seatTier.getPriceMultiplier();
 
         double discountedPrice =
                 regularPrice * (1.0 - discountRate);
