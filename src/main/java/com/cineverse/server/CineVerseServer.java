@@ -1,6 +1,7 @@
 package com.cineverse.server;
 
 import com.cineverse.api.CatalogApi;
+import com.cineverse.api.PricingApiHandler;
 import com.cineverse.catalog.Catalog;
 import com.cineverse.util.SeedDataLoader;
 import com.google.gson.Gson;
@@ -99,6 +100,7 @@ public class CineVerseServer {
         // REST API routes
         server.createContext("/api/health", this::handleHealth);
         CatalogApi.register(server, catalog);
+        PricingApiHandler.register(server);
         BookingHttpHandler.register(server, bookingApi);
 
         // Static Web UI route (serves index.html and assets from classpath /web)
