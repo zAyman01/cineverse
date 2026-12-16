@@ -6,12 +6,13 @@ import com.cineverse.pattern.strategy.MatineePricingStrategy;
 import com.cineverse.pattern.strategy.StandardPricingStrategy;
 import org.junit.jupiter.api.Test;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-
 import com.cineverse.pattern.strategy.WeekendSurgePricingStrategy;
 import com.cineverse.pattern.strategy.StudentDiscountStrategy;
 import com.cineverse.pattern.strategy.LoyaltyPricingStrategy;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+
 
 class PricingServiceTest {
 
