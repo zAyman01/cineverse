@@ -33,15 +33,39 @@ public class WeekendSurgePricingStrategy implements PricingStrategy {
         return "Weekend Surge Pricing";
     }
 
+    /**
+     * Returns a description of weekend surge pricing.
+     *
+     * @return the strategy description
+     */
+    @Override
+    public String getDescription() {
+        return "Additional ticket pricing for weekend movie showtimes.";
+    }
+
+    /**
+     * Calculates the increased weekend seat price.
+     *
+     * @param basePrice the base movie ticket price
+     * @param hallMultiplier the theater hall price multiplier
+     * @param seatTier the selected seat category
+     * @return the increased ticket price
+     */
     @Override
     public double calculateSeatPrice(
-            double showtimeBasePrice,
+            double basePrice,
+            double hallMultiplier,
             SeatTier seatTier
     ) {
-        if (!Double.isFinite(showtimeBasePrice)
-                || showtimeBasePrice < 0.0) {
+        if (!Double.isFinite(basePrice) || basePrice < 0.0) {
             throw new IllegalArgumentException(
-                    "Showtime base price must be finite and non-negative."
+                    "Base price must be finite and non-negative."
+            );
+        }
+
+        if (!Double.isFinite(hallMultiplier) || hallMultiplier < 0.0) {
+            throw new IllegalArgumentException(
+                    "Hall multiplier must be finite and non-negative."
             );
         }
 
@@ -51,8 +75,9 @@ public class WeekendSurgePricingStrategy implements PricingStrategy {
             );
         }
 
-        double regularPrice =
-                showtimeBasePrice * seatTier.getPriceMultiplier();
+        double regularPrice = basePrice
+                * hallMultiplier
+                * seatTier.getPriceMultiplier();
 
         double increasedPrice =
                 regularPrice * (1.0 + surgeRate);
