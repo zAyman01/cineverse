@@ -35,7 +35,7 @@ import java.util.concurrent.Executors;
 public class CineVerseServer {
 
     /** Current project phase, shown by {@code /api/health} and the startup banner. */
-    public static final String PHASE = "Phase 3 - REST & SSE Backend API";
+    public static final String PHASE = "Phase 4 - Modern Offline Web GUI";
 
     private static final String WEB_RESOURCE_ROOT = "/web";
 

@@ -53,6 +53,7 @@ body {
 
 .topbar {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
   gap: 16px;
@@ -62,6 +63,8 @@ body {
 }
 
 .brand {
+  color: var(--text);
+  text-decoration: none;
   display: flex;
   align-items: center;
   gap: 12px;
@@ -88,6 +91,30 @@ body {
 .brand-tag {
   font-size: 0.8rem;
   color: var(--text-muted);
+}
+
+.main-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.main-nav a {
+  padding: 8px 14px;
+  border-radius: 999px;
+  color: var(--text-muted);
+  font-size: 0.9rem;
+  text-decoration: none;
+}
+
+.main-nav a:hover {
+  color: var(--text);
+  background: var(--surface);
+}
+
+.main-nav a[aria-current="page"] {
+  color: var(--text);
+  background: var(--accent-soft);
 }
 
 .status-pill {
@@ -188,6 +215,11 @@ body {
   margin-bottom: 18px;
 }
 
+.section-header h1 {
+  font-size: 1.7rem;
+  margin-bottom: 4px;
+}
+
 .section-header h2 {
   font-size: 1.35rem;
   margin-bottom: 4px;
@@ -198,15 +230,13 @@ body {
   font-size: 0.94rem;
 }
 
-.pattern-grid,
-.roadmap-grid {
+.pattern-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
   gap: 16px;
 }
 
 .pattern-card,
-.roadmap-card,
 .loading-card {
   background: var(--surface);
   border: 1px solid var(--border);
@@ -215,8 +245,7 @@ body {
   transition: transform 0.16s ease, border-color 0.16s ease;
 }
 
-.pattern-card:hover,
-.roadmap-card:hover {
+.pattern-card:hover {
   transform: translateY(-2px);
   border-color: rgba(255, 255, 255, 0.22);
 }
@@ -234,8 +263,7 @@ body {
   font-size: 1.05rem;
 }
 
-.category-badge,
-.phase-badge {
+.category-badge {
   display: inline-block;
   font-size: 0.72rem;
   font-weight: 600;
@@ -261,26 +289,6 @@ body {
   font-family: Consolas, "Courier New", monospace;
   font-size: 0.78rem;
   color: var(--gold);
-}
-
-.roadmap-card.active {
-  background: linear-gradient(165deg, var(--surface-elevated), var(--surface));
-  border-color: rgba(34, 197, 94, 0.4);
-}
-
-.roadmap-card.active .phase-badge {
-  background: var(--ok-soft);
-  color: #bbf7d0;
-}
-
-.roadmap-card h3 {
-  margin: 10px 0 6px;
-  font-size: 1.02rem;
-}
-
-.roadmap-card p {
-  font-size: 0.89rem;
-  color: var(--text-muted);
 }
 
 code {
@@ -412,3 +420,143 @@ code {
   }
 }
 
+/* Seat map: the fill shows the seat state, the border shows the tier. */
+.seat-scroll {
+  overflow-x: auto;
+  padding: 4px 4px 14px;
+}
+
+.seat-screen {
+  width: min(70%, 420px);
+  margin: 0 auto 22px;
+  padding-top: 6px;
+  border-top: 3px solid var(--gold);
+  color: var(--text-muted);
+  font-size: 0.78rem;
+  text-align: center;
+}
+
+.seat-grid {
+  display: grid;
+  gap: 7px;
+  width: max-content;
+  margin: 0 auto;
+}
+
+.seat-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.seat-row-label {
+  width: 20px;
+  color: var(--text-muted);
+  font-size: 0.8rem;
+}
+
+.seat {
+  display: inline-block;
+  width: 34px;
+  height: 32px;
+  border: 2px solid #64748b;
+  border-radius: 8px 8px 5px 5px;
+  background: var(--surface-elevated);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.76rem;
+}
+
+button.seat {
+  cursor: pointer;
+}
+
+button.seat:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+
+button.seat-available:hover {
+  background: #2b354d;
+}
+
+.seat.tier-VIP_RECLINER {
+  border-color: var(--gold);
+}
+
+.seat.tier-COUPLE {
+  border-color: #f472b6;
+}
+
+.seat.tier-ACCESSIBLE {
+  border-color: #38bdf8;
+}
+
+.seat.seat-mine {
+  background: var(--ok);
+  color: #052e16;
+  font-weight: 700;
+}
+
+.seat.seat-other {
+  background: #b45309;
+  color: #fff;
+}
+
+.seat.seat-booked {
+  background: #05070b;
+  color: #64748b;
+  text-decoration: line-through;
+}
+
+button.seat-other,
+button.seat-booked {
+  cursor: not-allowed;
+}
+
+.seat-legends {
+  display: grid;
+  gap: 10px;
+  margin: 8px 0 18px;
+}
+
+.seat-legend,
+.hold-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 20px;
+  list-style: none;
+  color: var(--text-muted);
+  font-size: 0.86rem;
+}
+
+.seat-legend li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.seat-legend .seat {
+  width: 20px;
+  height: 18px;
+}
+
+.hold-chip {
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: var(--ok-soft);
+  color: #bbf7d0;
+}
+
+.hold-chip time {
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+}
+
+.hold-chip time.expiring {
+  color: #fca5a5;
+}
+
+.checkout-seats {
+  margin-bottom: 15px;
+}

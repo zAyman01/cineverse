@@ -10,24 +10,6 @@
   color: inherit;
 }
 
-.nav-pill {
-  display: inline-flex;
-  align-items: center;
-  padding: 8px 14px;
-  border-radius: 999px;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  font-size: 0.85rem;
-  color: var(--text);
-  text-decoration: none;
-  transition: border-color 0.16s ease, transform 0.16s ease;
-}
-
-.nav-pill:hover {
-  border-color: rgba(255, 255, 255, 0.24);
-  transform: translateY(-1px);
-}
-
 .booking-layout {
   display: grid;
   grid-template-columns: minmax(290px, 360px) 1fr;

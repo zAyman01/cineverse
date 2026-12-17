@@ -204,7 +204,13 @@ function renderShowtimes(showtimes) {
     price.className = "showtime-price";
     price.textContent = formatPrice(showtime.price);
 
-    row.append(titleCell, hallCell, when, price);
+    const seats = document.createElement("a");
+    seats.className = "btn showtime-seats";
+    seats.href = `/?showtime=${encodeURIComponent(showtime.id)}#seats`;
+    seats.textContent = "Choose seats";
+    seats.setAttribute("aria-label", `Choose seats for ${showtime.movieTitle}, ${formatStart(showtime.startsAt)}`);
+
+    row.append(titleCell, hallCell, when, price, seats);
     view.showtimeList.append(row);
   }
 }

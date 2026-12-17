@@ -128,10 +128,19 @@ class SeatApiHandlerTest {
     }
 
     @Test
+    @DisplayName("The home page serves the seat map and the modules it loads")
+    void servesSeatMapPage() throws Exception {
+        assertTrue(send("GET", "/", null).body().contains("id=\"seat-grid\""));
+        for (String module : new String[] {"app", "api", "seatMap", "checkoutPricing"}) {
+            assertEquals(200, send("GET", "/js/" + module + ".js", null).statusCode(), module);
+        }
+    }
+
+    @Test
     @DisplayName("Health no longer reports Phase 0")
     void healthReportsCurrentPhase() throws Exception {
         String phase = json(send("GET", "/api/health", null)).get("phase").getAsString();
-        assertTrue(phase.startsWith("Phase 3"));
+        assertTrue(phase.startsWith("Phase 4"));
         assertFalse(phase.contains("Phase 0"));
     }
 
