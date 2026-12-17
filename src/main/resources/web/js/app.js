@@ -1,7 +1,9 @@
 /**
- * Phase 0 frontend bootstrap script.
- * Queries GET /api/health and renders live server telemetry and planned Design Patterns.
+ * App shell script for the home page.
+ * Queries GET /api/health and renders live server telemetry and the design patterns.
  */
+import { api } from "./api.js";
+
 async function loadHealth() {
   const pill = document.getElementById("health-pill");
   const statusText = document.getElementById("status-text");
@@ -11,15 +13,10 @@ async function loadHealth() {
   const patternGrid = document.getElementById("pattern-grid");
 
   try {
-    const response = await fetch("/api/health", { cache: "no-store" });
-    if (!response.ok) {
-      throw new Error(`HTTP ${response.status}`);
-    }
-
-    const data = await response.json();
+    const data = await api.health();
     pill.classList.add("ok");
-    statusText.textContent = "Backend Online (Java HttpServer)";
-    phaseValue.textContent = data.phase ?? "Phase 0";
+    statusText.textContent = "Backend online";
+    phaseValue.textContent = data.phase ?? "Unknown";
     javaValue.textContent = `JDK ${data.javaVersion ?? "17+"}`;
 
     const patterns = Array.isArray(data.patternsPlanned) ? data.patternsPlanned : [];
@@ -28,7 +25,7 @@ async function loadHealth() {
     patternGrid.replaceChildren(...patterns.map(renderPatternCard));
   } catch (err) {
     pill.classList.add("error");
-    statusText.textContent = `Backend Offline (${err.message})`;
+    statusText.textContent = `Backend offline (${err.message})`;
     patternGrid.innerHTML =
       `<div class="loading-card">Could not reach <code>/api/health</code>. Start <code>Main.java</code> and refresh.</div>`;
   }

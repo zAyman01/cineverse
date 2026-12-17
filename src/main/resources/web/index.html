@@ -3,24 +3,28 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>CineVerse — Phase 0 Foundation</title>
+  <title>CineVerse — Seat Map &amp; Checkout</title>
   <link rel="stylesheet" href="/css/styles.css">
 </head>
 <body>
   <div class="backdrop-glow" aria-hidden="true"></div>
 
   <header class="topbar">
-    <div class="brand">
+    <a class="brand" href="/">
       <span class="brand-mark">CV</span>
       <div>
         <div class="brand-name">CineVerse</div>
-        <div class="brand-tag">Smart Cinema &amp; Design Patterns Studio</div>
+        <div class="brand-tag">Seat Map &amp; Checkout</div>
       </div>
-    </div>
+    </a>
 
-    <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
-      <a class="status-pill" href="/catalog.html" style="text-decoration: none; color: var(--text);">Open Catalog</a>
-      <a class="status-pill" href="/bookings.html" style="text-decoration: none; color: var(--text);">My Bookings</a>
+    <nav class="main-nav" aria-label="Main">
+      <a href="/catalog.html">Catalog</a>
+      <a href="/" aria-current="page">Seat Map &amp; Checkout</a>
+      <a href="/bookings.html">My Bookings</a>
+    </nav>
+
+    <div>
       <div class="status-pill" id="health-pill" role="status" aria-live="polite">
         <span class="status-dot" id="status-dot"></span>
         <span id="status-text">Checking Java backend...</span>
@@ -29,82 +33,48 @@
   </header>
 
   <main class="container">
-    <section class="hero">
-      <span class="eyebrow">PHASE 0 &bull; REPOSITORY &amp; ARCHITECTURE READY</span>
-      <h1>Next-Gen Movie Ticket Booking Powered by 7 GoF Design Patterns</h1>
-      <p class="hero-copy">
-        Built in pure Java 17+ with a lightweight embedded HTTP server and modern Web UI — zero Swing,
-        zero Node build step, and seamless cross-IDE support for IntelliJ IDEA &amp; Apache NetBeans.
-      </p>
-
-      <div class="telemetry-bar" id="telemetry-bar">
-        <div class="telemetry-item">
-          <span class="telemetry-label">Phase</span>
-          <strong id="phase-value">Loading...</strong>
-        </div>
-        <div class="telemetry-item">
-          <span class="telemetry-label">Java Runtime</span>
-          <strong id="java-value">Loading...</strong>
-        </div>
-        <div class="telemetry-item">
-          <span class="telemetry-label">Patterns Blueprint</span>
-          <strong id="pattern-count">7 GoF Patterns</strong>
-        </div>
-      </div>
-    </section>
-
-    <section class="section">
+    <section class="section" id="seats">
       <div class="section-header">
-        <h2>Design Patterns Architecture</h2>
-        <p>Mandatory Singleton &amp; Factory pairs plus 5 supporting patterns for real-world cinema workflows.</p>
+        <h1>Choose your seats</h1>
+        <p>Click an available seat to hold it for five minutes. Click it again to release it.</p>
       </div>
-      <div class="pattern-grid" id="pattern-grid">
-        <div class="loading-card">Fetching live blueprint from <code>/api/health</code>...</div>
+
+      <div class="checkout-card">
+        <div class="checkout-field">
+          <label for="showtime-select">Showtime</label>
+          <select id="showtime-select">
+            <option value="">Loading showtimes...</option>
+          </select>
+        </div>
+
+        <div class="seat-scroll">
+          <div class="seat-screen" aria-hidden="true">Screen</div>
+          <div class="seat-grid" id="seat-grid" role="group" aria-label="Seat map"></div>
+        </div>
+
+        <div class="seat-legends">
+          <ul class="seat-legend" aria-label="Seat states">
+            <li><span class="seat seat-available"></span> Available</li>
+            <li><span class="seat seat-mine"></span> Held by you</li>
+            <li><span class="seat seat-other"></span> Held by other</li>
+            <li><span class="seat seat-booked"></span> Booked</li>
+          </ul>
+          <ul class="seat-legend" aria-label="Seat tiers">
+            <li><span class="seat tier-STANDARD"></span> Standard</li>
+            <li><span class="seat tier-VIP_RECLINER"></span> VIP recliner</li>
+            <li><span class="seat tier-COUPLE"></span> Couple loveseat</li>
+            <li><span class="seat tier-ACCESSIBLE"></span> Accessible</li>
+          </ul>
+        </div>
+
+        <ul class="hold-list" id="hold-list" aria-label="Seats you are holding"></ul>
+        <p class="checkout-error" id="seat-message" role="status" aria-live="polite"></p>
       </div>
     </section>
 
-    <section class="section">
-      <div class="section-header">
-        <h2>Implementation Roadmap</h2>
-        <p>Incremental phases designed for a 3–5 student engineering team.</p>
-      </div>
-      <div class="roadmap-grid">
-        <article class="roadmap-card active">
-          <span class="phase-badge">Phase 0 &bull; Complete</span>
-          <h3>Repo, Cross-IDE &amp; Bootstrap</h3>
-          <p>Maven setup, IntelliJ + NetBeans actions, package skeleton, smoke tests, and live Web UI shell.</p>
-        </article>
-        <article class="roadmap-card">
-          <span class="phase-badge">Phase 1</span>
-          <h3>Singletons &amp; Factories</h3>
-          <p><code>MovieFactory</code>, <code>TheaterFactory</code>, <code>TicketBookingSystem</code>, and <code>SessionManager</code>.</p>
-        </article>
-        <article class="roadmap-card">
-          <span class="phase-badge">Phase 2</span>
-          <h3>State, Strategy, Decorator &amp; Builder</h3>
-          <p>Timed seat locks, dynamic pricing &amp; payments, ticket add-ons, and fluent booking assembly.</p>
-        </article>
-        <article class="roadmap-card">
-          <span class="phase-badge">Phase 3</span>
-          <h3>Observer &amp; Pattern Trace</h3>
-          <p>Real-time seat sync, waitlist notifications, audit logs, and live pattern execution tracing.</p>
-        </article>
-        <article class="roadmap-card">
-          <span class="phase-badge">Phase 4</span>
-          <h3>Full REST API &amp; Interactive Cinema UI</h3>
-          <p>Interactive seat map, personalized recommendations, checkout drawer, and Admin Analytics view.</p>
-        </article>
-        <article class="roadmap-card">
-          <span class="phase-badge">Phase 5</span>
-          <h3>Verification &amp; NetBeans ZIP Export</h3>
-          <p>Full unit/integration suite, oral defense rehearsal, and final NetBeans project export.</p>
-        </article>
-      </div>
-    </section>
-    
     <section class="section" id="checkout">
       <div class="section-header">
-        <h2>Pricing & Payment</h2>
+        <h2>Pricing &amp; Payment</h2>
         <p>Choose your pricing strategy, preview your ticket cost, and complete payment.</p>
       </div>
 
@@ -113,15 +83,7 @@
         <div class="checkout-card">
           <h3>1. Ticket Pricing</h3>
 
-          <div class="checkout-field">
-            <label for="showtimeId">Showtime ID</label>
-            <input type="text" id="showtimeId" placeholder="Example: ST-001">
-          </div>
-
-          <div class="checkout-field">
-            <label for="seatIds">Seat IDs</label>
-            <input type="text" id="seatIds" placeholder="Example: C1, C2">
-          </div>
+          <p class="checkout-seats" id="checkoutSeats">Seats: none selected</p>
 
           <div class="checkout-field">
             <label for="pricingStrategy">Pricing Strategy</label>
@@ -176,6 +138,29 @@
       </div>
     </section>
 
+    <section class="section">
+      <div class="section-header">
+        <h2>Design Patterns Architecture</h2>
+        <p>The seven GoF patterns behind this server, read live from <code>/api/health</code>.</p>
+      </div>
+      <div class="telemetry-bar" id="telemetry-bar">
+        <div class="telemetry-item">
+          <span class="telemetry-label">Phase</span>
+          <strong id="phase-value">Loading...</strong>
+        </div>
+        <div class="telemetry-item">
+          <span class="telemetry-label">Java Runtime</span>
+          <strong id="java-value">Loading...</strong>
+        </div>
+        <div class="telemetry-item">
+          <span class="telemetry-label">Patterns Blueprint</span>
+          <strong id="pattern-count">7 GoF Patterns</strong>
+        </div>
+      </div>
+      <div class="pattern-grid" id="pattern-grid">
+        <div class="loading-card">Fetching live blueprint from <code>/api/health</code>...</div>
+      </div>
+    </section>
   </main>
 
   <footer class="footer">
@@ -184,6 +169,7 @@
   </footer>
 
   <script type="module" src="/js/app.js"></script>
+  <script type="module" src="/js/seatMap.js"></script>
   <script type="module" src="/js/checkoutPricing.js"></script>
 </body>
 </html>

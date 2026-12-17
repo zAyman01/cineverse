@@ -1,4 +1,6 @@
 // Checkout: price preview, payment form and receipt. Every price comes from the Java backend.
+import { api, formatPrice, textElement } from "./api.js";
+import { onSelectionChange, refreshSeats } from "./seatMap.js";
 
 const PAYMENT_FIELDS = {
   CreditCard: {
@@ -26,39 +28,30 @@ const byId = (id) => document.getElementById(id);
 // The order that was last priced. Payment sends exactly this order, so the price shown is the price paid.
 let pricedOrder = null;
 let latestPreview = 0;
+let selection = { showtimeId: "", seatIds: [] };
+
+onSelectionChange((newSelection) => {
+  selection = newSelection;
+  byId("checkoutSeats").textContent = `Seats: ${selection.seatIds.join(", ") || "none selected"}`;
+  previewPricing();
+});
 
 document.addEventListener("DOMContentLoaded", () => {
-  ["showtimeId", "seatIds", "pricingStrategy"].forEach((id) => {
-    byId(id).addEventListener("change", previewPricing);
-  });
+  byId("pricingStrategy").addEventListener("change", previewPricing);
   document.querySelectorAll("[data-addon]").forEach((addOn) => {
     addOn.addEventListener("change", previewPricing);
   });
   byId("paymentMethod").addEventListener("change", renderPaymentField);
   byId("checkoutForm").addEventListener("submit", submitPayment);
 
-  loadOptions("pricingStrategy", "/api/pricing-strategies", "Choose a pricing strategy");
-  loadOptions("paymentMethod", "/api/payment-methods", "Choose a payment method");
+  loadOptions("pricingStrategy", api.pricingStrategies, "Choose a pricing strategy");
+  loadOptions("paymentMethod", api.paymentMethods, "Choose a payment method");
 });
 
-async function requestJson(url, body) {
-  const options = body === undefined ? { cache: "no-store" } : {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body)
-  };
-  const response = await fetch(url, options);
-  const result = await response.json();
-  if (!response.ok) {
-    throw new Error(result.error || "Request failed.");
-  }
-  return result;
-}
-
-async function loadOptions(selectId, url, prompt) {
+async function loadOptions(selectId, load, prompt) {
   const select = byId(selectId);
   try {
-    const items = await requestJson(url);
+    const items = await load();
     select.replaceChildren(new Option(prompt, ""), ...items.map((item) => {
       const option = new Option(item.name, item.key);
       option.title = item.description || "";
@@ -71,8 +64,7 @@ async function loadOptions(selectId, url, prompt) {
 
 function readOrder() {
   return {
-    showtimeId: byId("showtimeId").value.trim(),
-    seatIds: byId("seatIds").value.split(",").map((id) => id.trim()).filter(Boolean),
+    ...selection,
     strategyKey: byId("pricingStrategy").value,
     addOnKeys: Array.from(document.querySelectorAll("[data-addon]:checked"), (input) => input.dataset.addon)
   };
@@ -88,13 +80,13 @@ async function previewPricing() {
   byId("paymentAmount").value = "";
   byId("paymentReceipt").replaceChildren();
 
-  if (!order.showtimeId || !order.seatIds.length || !order.strategyKey) {
-    breakdown.replaceChildren(textElement("p", "Please select a showtime, seats and a pricing strategy."));
+  if (!order.seatIds.length || !order.strategyKey) {
+    breakdown.replaceChildren(textElement("p", "Hold at least one seat and choose a pricing strategy."));
     return;
   }
 
   try {
-    const quote = await requestJson("/api/pricing/preview", order);
+    const quote = await api.previewPrice(order);
     if (preview !== latestPreview) {
       return;
     }
@@ -161,26 +153,18 @@ async function submitPayment(event) {
     return;
   }
 
-  const order = pricedOrder;
-  const seats = { showtimeId: order.showtimeId, sessionId: checkoutSessionId(), seatIds: order.seatIds };
   const button = event.target.querySelector("button[type=submit]");
   button.disabled = true;
   try {
-    await requestJson("/api/seats/hold", seats);
-    let receipt;
-    try {
-      receipt = await requestJson("/api/payments/pay", {
-        ...order,
-        sessionId: seats.sessionId,
-        customerName: byId("customerName").value.trim(),
-        methodKey: byId("paymentMethod").value,
-        paymentReference: byId("paymentReference").value.trim()
-      });
-    } catch (error) {
-      // Free the seats now instead of waiting for the hold to expire.
-      await requestJson("/api/seats/release", seats).catch(() => {});
-      throw error;
-    }
+    // If the payment fails, the server keeps the seats held, so the customer can try again.
+    const receipt = await api.pay({
+      ...pricedOrder,
+      customerName: byId("customerName").value.trim(),
+      methodKey: byId("paymentMethod").value,
+      paymentReference: byId("paymentReference").value.trim()
+    });
+    // Refresh first: the changed selection clears the previous receipt.
+    await refreshSeats();
     renderReceipt(receipt);
   } catch (error) {
     showError(receiptContainer, error.message);
@@ -203,28 +187,6 @@ function renderReceipt(receipt) {
   byId("paymentReceipt").replaceChildren(textElement("h3", "Payment Receipt"), details);
 }
 
-// One session per browser tab, so two tabs compete for seats like two customers.
-function checkoutSessionId() {
-  let id = sessionStorage.getItem("cineverse.checkoutSession");
-  if (!id) {
-    id = crypto.randomUUID();
-    sessionStorage.setItem("cineverse.checkoutSession", id);
-  }
-  return id;
-}
-
 function showError(container, message) {
-  const error = textElement("p", message);
-  error.className = "checkout-error";
-  container.replaceChildren(error);
-}
-
-function textElement(tag, text) {
-  const element = document.createElement(tag);
-  element.textContent = text;
-  return element;
-}
-
-function formatPrice(value) {
-  return `${Number(value).toFixed(2)} EGP`;
+  container.replaceChildren(textElement("p", message, "checkout-error"));
 }
