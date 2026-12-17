@@ -2,6 +2,11 @@
 package com.cineverse.api;
 
 import com.cineverse.catalog.Catalog;
+import com.cineverse.catalog.ShowtimeView;
+import com.cineverse.model.SeatTier;
+import com.cineverse.pattern.strategy.PricingStrategy;
+import com.cineverse.pattern.strategy.StandardPricingStrategy;
+import com.cineverse.service.PricingService;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
 
@@ -71,5 +76,17 @@ public class PricingApiHandler {
             output.write(data);
         }
     }
+
+    private static PricingStrategy getPricingStrategy(String key) {
+    switch (key) {
+        case "standard":
+            return new StandardPricingStrategy();
+
+        default:
+            throw new IllegalArgumentException(
+                    "Unsupported pricing strategy: " + key
+            );
+    }
+}
 }
 
