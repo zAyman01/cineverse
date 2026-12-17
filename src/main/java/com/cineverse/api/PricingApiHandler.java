@@ -53,6 +53,66 @@ public class PricingApiHandler {
                     + "{\"key\":\"GiftCard\",\"name\":\"Gift Card\"}"
                     + "]");
         });
+
+        server.createContext("/api/pricing/preview", exchange -> {
+    if (!"POST".equalsIgnoreCase(exchange.getRequestMethod())) {
+        sendResponse(exchange, 405,
+                "{\"message\":\"Method not allowed\"}");
+        return;
+    }
+
+    try {
+        String body = new String(
+                exchange.getRequestBody().readAllBytes(),
+                StandardCharsets.UTF_8
+        );
+
+        com.google.gson.JsonObject request =
+                com.google.gson.JsonParser.parseString(body).getAsJsonObject();
+
+        String showtimeId = request.get("showtimeId").getAsString();
+
+        java.util.Optional<ShowtimeView> optionalShowtime =
+                catalog.findShowtime(showtimeId);
+
+        if (optionalShowtime.isEmpty()) {
+            sendResponse(exchange, 404,
+                    "{\"message\":\"Showtime not found\"}");
+            return;
+        }
+
+        ShowtimeView showtime = optionalShowtime.get();
+
+        String strategyKey = request.get("strategyKey").getAsString();
+        PricingStrategy strategy = getPricingStrategy(strategyKey);
+
+        int seatCount = request.getAsJsonArray("seatIds").size();
+
+        if (seatCount == 0) {
+            throw new IllegalArgumentException("Select at least one seat.");
+        }
+
+        PricingService pricingService = new PricingService(strategy);
+
+        double unitPrice = pricingService.calculatePrice(
+                showtime.price(),
+                1.0,
+                SeatTier.STANDARD
+        );
+
+        double total = Math.round(unitPrice * seatCount * 100.0) / 100.0;
+
+        sendResponse(exchange, 200,
+                "{\"showtimeId\":\"" + showtimeId
+                + "\",\"seatCount\":" + seatCount
+                + ",\"unitPrice\":" + unitPrice
+                + ",\"total\":" + total + "}");
+
+    } catch (Exception exception) {
+        sendResponse(exchange, 400,
+                "{\"message\":\"" + exception.getMessage() + "\"}");
+    }
+});
     }
 
     private static void sendResponse(
