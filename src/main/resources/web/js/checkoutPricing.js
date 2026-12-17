@@ -89,13 +89,23 @@ async function previewPricing() {
       if (!response.ok) {
          throw new Error(result.message || "Pricing preview failed.");
 }
+      if (!Number.isFinite(Number(result.total)) || Number(result.total) <= 0) {
+         throw new Error("The server returned an invalid pricing total.");
+}
+      
+      document.getElementById("paymentReceipt")?.replaceChildren();
 
       currentPricingResult = result;
 
       renderPricingBreakdown(result);
 
+      updatePaymentAmount(result.total);
+
     } catch (error) {
         console.error("Pricing preview error:", error);
+        currentPricingResult = null;
+        document.getElementById("paymentAmount").value = "";
+        document.getElementById("paymentReceipt")?.replaceChildren();
 
         if (previewContainer) {
             previewContainer.textContent = error.message;
@@ -111,50 +121,20 @@ function renderPricingBreakdown(result) {
 
     const title = document.createElement("h3");
     title.textContent = "Pricing Breakdown";
-    container.appendChild(title);
 
-    function addDetails(data, parent) {
-        Object.entries(data).forEach(([key, value]) => {
-            const row = document.createElement("div");
-            row.className = "pricing-detail";
+    const seatCount = document.createElement("p");
+    seatCount.textContent = `Number of seats: ${result.seatCount ?? "-"}`;
 
-            if (value !== null && typeof value === "object") {
-                const heading = document.createElement("h4");
-                heading.textContent = key;
-                row.appendChild(heading);
+    const unitPrice = document.createElement("p");
+    unitPrice.textContent =
+        `Price per seat: $${Number(result.unitPrice ?? 0).toFixed(2)}`;
 
-                if (Array.isArray(value)) {
-                    value.forEach(item => {
-                        if (item && typeof item === "object") {
-                            addDetails(item, row);
-                        } else {
-                            const line = document.createElement("p");
-                            line.textContent = String(item);
-                            row.appendChild(line);
-                        }
-                    });
-                } else {
-                    addDetails(value, row);
-                }
-            } else {
-                row.textContent = `${key}: ${value ?? "-"}`;
-            }
+    const total = document.createElement("h4");
+    total.textContent =
+        `Total: $${Number(result.total ?? 0).toFixed(2)}`;
 
-            parent.appendChild(row);
-        });
-    }
-
-    if (result && typeof result === "object") {
-        addDetails(result, container);
-    }
+    container.append(title, seatCount, unitPrice, total);
 }
-
-document.addEventListener("DOMContentLoaded", () => {
-    const strategySelect = document.getElementById("pricingStrategy");
-
-    strategySelect?.addEventListener("change", previewPricing);
-});
-
 
 
 async function loadPaymentMethods() {
@@ -229,6 +209,15 @@ function renderPaymentFields() {
 
     const input = document.createElement("input");
     input.type = "text";
+
+    if (methodSelect.value === "CreditCard") {
+      input.inputMode = "numeric";
+      input.maxLength = 19;
+      input.minLength = 12;
+      input.pattern = "\\d{12,19}";
+}   else if (methodSelect.value === "MobileWallet") {
+      input.inputMode = "tel";
+}
     input.id = selectedField.name;
     input.name = selectedField.name;
     input.placeholder = selectedField.placeholder;
@@ -244,6 +233,7 @@ document.addEventListener("DOMContentLoaded", () => {
     loadPaymentMethods();
 
     methodSelect?.addEventListener("change", renderPaymentFields);
+    strategySelect?.addEventListener("change", previewPricing);
 });
 
 
@@ -253,9 +243,7 @@ async function submitPayment(event) {
 
     const method = document.getElementById("paymentMethod")?.value;
     const customerName = document.getElementById("customerName")?.value.trim();
-    const amount = Number(
-        document.getElementById("paymentAmount")?.value
-    );
+    const amount = Number(currentPricingResult?.total);
 
     const receiptContainer = document.getElementById("paymentReceipt");
 
@@ -264,9 +252,9 @@ async function submitPayment(event) {
       return;
 }
 
-    if (!document.getElementById("paymentAmount")?.value) {
-      alert("Pricing result does not contain a valid total amount.");
-      return;
+   if (!Number.isFinite(amount) || amount <= 0) {
+     alert("Pricing result does not contain a valid total amount.");
+     return;
 }
 
     if (!method || !customerName || !Number.isFinite(amount) || amount <= 0) {
