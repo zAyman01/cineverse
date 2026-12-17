@@ -1,12 +1,10 @@
 package com.cineverse.server;
 
-import com.cineverse.model.Showtime;
 import com.cineverse.pattern.observer.BookingEvent;
 import com.cineverse.service.TicketBookingSystem;
 import com.cineverse.util.JsonUtil;
 import com.cineverse.util.PatternTraceLogger;
 import com.google.gson.Gson;
-import com.google.gson.JsonObject;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
 
@@ -22,7 +20,7 @@ import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
 
-/** Waitlist, analytics, traces and live events (SSE) endpoints. */
+/** Analytics, traces and live events (SSE) endpoints. */
 public class LiveApiHandler {
 
     private static final Gson GSON = JsonUtil.getGson();
@@ -38,30 +36,6 @@ public class LiveApiHandler {
         server.createContext("/api/analytics", api::analytics);
         server.createContext("/api/traces", api::traces);
         server.createContext("/api/events", api::events);
-        for (Showtime showtime : system.getShowtimes()) {
-            String id = showtime.getId();
-            server.createContext("/api/showtimes/" + id + "/waitlist",
-                    exchange -> api.waitlist(exchange, id));
-        }
-    }
-
-    private void waitlist(HttpExchange exchange, String showtimeId) throws IOException {
-        if (!isMethod(exchange, "POST")) {
-            return;
-        }
-        try {
-            JsonObject body = JsonUtil.parseObject(
-                    new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8));
-            String sessionId = JsonUtil.requiredString(body, "sessionId");
-            boolean added = system.joinWaitlist(showtimeId, sessionId);
-            Map<String, Object> payload = new LinkedHashMap<>();
-            payload.put("showtimeId", showtimeId);
-            payload.put("added", added);
-            payload.put("waiting", system.getWaitlist().waitlistSize(showtimeId));
-            sendJson(exchange, 200, payload);
-        } catch (IllegalArgumentException ex) {
-            sendJson(exchange, 400, Map.of("error", String.valueOf(ex.getMessage())));
-        }
     }
 
     private void analytics(HttpExchange exchange) throws IOException {
