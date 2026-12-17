@@ -1,129 +1,112 @@
-/**
- * Session panel: switches between customer sessions, saves UserPreferences, shows the showtimes the
- * server recommends for them and joins the waitlist of the selected showtime.
- */
-import { api, sessionId, switchSession, textElement } from "./api.js";
-import { formatStart, selectedShowtimeId, TIER_LABELS } from "./seatMap.js";
+/** Recommended showtimes, the preferences behind them, switching customers and joining the waitlist. */
+import { api, sessionId, switchSession } from "./api.js";
+import { byId, create, formatStart, showError, showMessage } from "./dom.js";
+import { SEAT_TIERS } from "./labels.js";
+import { selectedShowtimeId } from "./seatMap.js";
 
-const SESSIONS_KEY = "cineverse.sessions";
+const CUSTOMERS_KEY = "cineverse.sessions";
 const RECOMMENDATION_COUNT = 4;
 
-const byId = (id) => document.getElementById(id);
 const form = byId("preferences-form");
+const message = byId("preferences-message");
 
-/** Session names are only labels for this browser, so they are not sent to the server. */
-function knownSessions() {
-  let sessions = [];
+// ---------- Preferences and recommendations ----------
+
+async function loadPreferences() {
   try {
-    sessions = JSON.parse(localStorage.getItem(SESSIONS_KEY)) ?? [];
+    const [{ genres }, { types }, session] = await Promise.all([api.movies(), api.theaters(), api.session()]);
+    byId("genre-options").append(...genres.map((genre) => create("label", {},
+      create("input", { type: "checkbox", name: "favoriteGenres", value: genre.name }), genre.label)));
+    form.preferredTheaterType.append(...types.map((type) => new Option(type.label, type.name)));
+    form.preferredSeatTier.append(
+      ...Object.entries(SEAT_TIERS).map(([tier, label]) => new Option(label, tier)));
+    drawSession(session);
   } catch (error) {
-    // Unreadable data only loses the labels.
+    showError(message, error);
   }
-  if (!sessions.some((session) => session.id === sessionId())) {
-    sessions.push({ id: sessionId(), name: `Guest ${sessionId().slice(0, 4)}` });
-    localStorage.setItem(SESSIONS_KEY, JSON.stringify(sessions));
+}
+
+function drawSession({ preferences, recommendedShowtimes }) {
+  for (const checkbox of form.querySelectorAll("[name=favoriteGenres]")) {
+    checkbox.checked = preferences.favoriteGenres.includes(checkbox.value);
   }
-  return sessions;
-}
+  form.preferredTheaterType.value = preferences.preferredTheaterType ?? "";
+  form.preferredSeatTier.value = preferences.preferredSeatTier ?? "";
 
-function addSession(name) {
-  const session = { id: crypto.randomUUID(), name };
-  localStorage.setItem(SESSIONS_KEY, JSON.stringify([...knownSessions(), session]));
-  openSession(session.id);
-}
-
-// A reload gives every module the new session, including the live event stream.
-function openSession(id) {
-  switchSession(id);
-  location.reload();
-}
-
-function fillOptions(genres, types) {
-  byId("genre-options").append(...genres.map((genre) => {
-    const label = document.createElement("label");
-    const input = document.createElement("input");
-    input.type = "checkbox";
-    input.name = "favoriteGenres";
-    input.value = genre.name;
-    label.append(input, ` ${genre.label}`);
-    return label;
-  }));
-  form.elements.preferredTheaterType.append(...types.map((type) => new Option(type.label, type.name)));
-  form.elements.preferredSeatTier.append(
-    ...Object.entries(TIER_LABELS).map(([tier, label]) => new Option(label, tier)));
-}
-
-function showSession(session) {
-  const { favoriteGenres, preferredTheaterType, preferredSeatTier } = session.preferences;
-  form.querySelectorAll("[name=favoriteGenres]").forEach((input) => {
-    input.checked = favoriteGenres.includes(input.value);
-  });
-  form.elements.preferredTheaterType.value = preferredTheaterType ?? "";
-  form.elements.preferredSeatTier.value = preferredSeatTier ?? "";
-
-  byId("recommendations").replaceChildren(
-    ...session.recommendedShowtimes.slice(0, RECOMMENDATION_COUNT).map((showtime) => {
-      const link = document.createElement("a");
-      link.className = "recommendation";
-      link.href = `/?showtime=${encodeURIComponent(showtime.id)}`;
-      link.append(
-        textElement("strong", showtime.movieTitle),
-        textElement("span", showtime.theaterName),
-        textElement("span", formatStart(showtime.startsAt))
-      );
-      return link;
-    }));
+  byId("recommendations").replaceChildren(...recommendedShowtimes.slice(0, RECOMMENDATION_COUNT)
+    .map((showtime) => create("a", { className: "recommendation", href: `/?showtime=${showtime.id}` },
+      create("strong", {}, showtime.movieTitle),
+      create("span", {}, showtime.theaterName),
+      create("span", {}, formatStart(showtime.startsAt)))));
 }
 
 async function savePreferences(event) {
   event.preventDefault();
   const data = new FormData(form);
   try {
-    showSession(await api.savePreferences({
+    drawSession(await api.savePreferences({
       favoriteGenres: data.getAll("favoriteGenres"),
       preferredTheaterType: data.get("preferredTheaterType") || null,
       preferredSeatTier: data.get("preferredSeatTier") || null,
     }));
-    byId("preferences-message").textContent = "Preferences saved. Recommendations updated.";
+    showMessage(message, "Preferences saved. The recommendations are updated.");
   } catch (error) {
-    byId("preferences-message").textContent = error.message;
+    showError(message, error);
   }
 }
+
+// ---------- Customers ----------
+
+/** Returns the customers created in this browser. Their names stay here and are not sent to the server. */
+function loadCustomers() {
+  let customers = [];
+  try {
+    customers = JSON.parse(localStorage.getItem(CUSTOMERS_KEY)) ?? [];
+  } catch (error) {
+    // Damaged data only loses the names, so an empty list is fine.
+  }
+  if (!customers.some((customer) => customer.id === sessionId())) {
+    customers.push({ id: sessionId(), name: `Guest ${sessionId().slice(0, 4)}` });
+    saveCustomers(customers);
+  }
+  return customers;
+}
+
+function saveCustomers(customers) {
+  localStorage.setItem(CUSTOMERS_KEY, JSON.stringify(customers));
+}
+
+function addCustomer(event) {
+  event.preventDefault();
+  const name = byId("session-name").value.trim();
+  if (name) {
+    const customer = { id: crypto.randomUUID(), name };
+    saveCustomers([...loadCustomers(), customer]);
+    switchSession(customer.id);
+  }
+}
+
+// ---------- Waitlist ----------
 
 async function joinWaitlist() {
-  const message = byId("waitlist-message");
+  const waitlistMessage = byId("waitlist-message");
   try {
-    const result = await api.joinWaitlist(selectedShowtimeId());
-    message.textContent = result.added
-      ? "You joined the waitlist. We will alert you here when a seat becomes available."
+    const { added } = await api.joinWaitlist(selectedShowtimeId());
+    waitlistMessage.textContent = added
+      ? "You are on the waitlist. Keep this page open and we will tell you when a seat becomes free."
       : "You are already on this waitlist.";
   } catch (error) {
-    message.textContent = error.message;
+    waitlistMessage.textContent = error.message;
   }
 }
 
-async function init() {
-  const select = byId("session-select");
-  select.replaceChildren(...knownSessions().map((session) => new Option(session.name, session.id)));
-  select.value = sessionId();
-  select.addEventListener("change", () => openSession(select.value));
-  byId("session-form").addEventListener("submit", (event) => {
-    event.preventDefault();
-    const name = byId("session-name").value.trim();
-    if (name) {
-      addSession(name);
-    }
-  });
-  form.addEventListener("submit", savePreferences);
-  byId("join-waitlist").addEventListener("click", joinWaitlist);
+// ---------- Start ----------
 
-  try {
-    const [{ genres }, { types }, session] = await Promise.all([api.movies(), api.theaters(), api.session()]);
-    fillOptions(genres, types);
-    showSession(session);
-  } catch (error) {
-    byId("preferences-message").textContent = error.message;
-  }
-}
-
-init();
+const customerSelect = byId("session-select");
+customerSelect.append(...loadCustomers().map((customer) => new Option(customer.name, customer.id)));
+customerSelect.value = sessionId();
+customerSelect.addEventListener("change", () => switchSession(customerSelect.value));
+byId("session-form").addEventListener("submit", addCustomer);
+form.addEventListener("submit", savePreferences);
+byId("join-waitlist").addEventListener("click", joinWaitlist);
+loadPreferences();

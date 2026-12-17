@@ -1,132 +1,55 @@
 package com.cineverse.pattern.state;
 
 import com.cineverse.model.Seat;
-import com.cineverse.util.PatternTraceLogger;
-
-import java.time.Instant;
 
 /**
- * Concrete state representing a {@link Seat} temporarily locked to a user session until timeout or confirmation.
+ * One session holds the seat for a limited time. Only that session can renew, release or book it.
  */
-// [Pattern: State - ConcreteState] Enforces session ownership and hold TTL expiration before confirmation/release.
+// [Pattern: State - ConcreteState] HELD: release moves the seat to AVAILABLE, confirm to BOOKED.
 public class HeldState implements SeatState {
 
-    /**
-     * {@inheritDoc}
-     */
+    /** Name of this state. */
+    public static final String NAME = "HELD";
+
+    /** {@inheritDoc} */
     @Override
     public String getStateName() {
-        return "HELD";
+        return NAME;
     }
 
-    /**
-     * Refreshes the hold TTL for the owning session, or re-holds if the prior hold expired.
-     *
-     * @throws IllegalArgumentException if {@code sessionId} is blank or {@code ttlSeconds <= 0}
-     * @throws IllegalStateException    if another session holds an active lock on this seat
-     */
+    /** Renews the hold of the same session. */
     @Override
     public void hold(Seat seat, String sessionId, long ttlSeconds) {
-        if (sessionId == null || sessionId.isBlank()) {
-            throw new IllegalArgumentException("Session ID is required to hold a seat");
-        }
-        if (ttlSeconds <= 0) {
-            throw new IllegalArgumentException("Hold TTL must be positive, got: " + ttlSeconds);
-        }
-        if (revertIfExpired(seat)) {
-            seat.getState().hold(seat, sessionId, ttlSeconds);
-            return;
-        }
-        String normalizedSession = sessionId.trim();
-        if (!normalizedSession.equals(seat.getHeldBySessionId())) {
-            throw new IllegalStateException(
-                    "Seat " + seat.getSeatId() + " is currently held by another session");
-        }
-        Instant refreshedExpiry = seat.now().plusSeconds(ttlSeconds);
-        seat.assignHold(normalizedSession, refreshedExpiry);
-        PatternTraceLogger.getInstance().record(
-                "State",
-                "HeldState",
-                "Seat " + seat.getSeatId() + ": HELD refreshed (session=" + normalizedSession + ", ttl=" + ttlSeconds + "s)"
-        );
+        requireHolder(seat, sessionId);
+        seat.assignHold(sessionId, seat.now().plusSeconds(ttlSeconds));
     }
 
-    /**
-     * Releases the seat back to {@link AvailableState} when requested by the owning session or after expiry.
-     *
-     * @throws IllegalArgumentException if {@code sessionId} is blank and the hold is still active
-     * @throws IllegalStateException    if another session owns the active hold
-     */
+    /** Ends the hold and moves the seat to {@link AvailableState}. */
     @Override
     public void release(Seat seat, String sessionId) {
-        if (revertIfExpired(seat)) {
-            return;
-        }
-        if (sessionId == null || sessionId.isBlank()) {
-            throw new IllegalArgumentException("Session ID is required to release a seat");
-        }
-        String normalizedSession = sessionId.trim();
-        if (!normalizedSession.equals(seat.getHeldBySessionId())) {
-            throw new IllegalStateException(
-                    "Seat " + seat.getSeatId() + " is held by another session and cannot be released");
-        }
-        seat.clearHold();
-        seat.setState(new AvailableState());
-        PatternTraceLogger.getInstance().record(
-                "State",
-                "HeldState",
-                "Seat " + seat.getSeatId() + ": HELD -> AVAILABLE (released by " + normalizedSession + ")"
-        );
+        requireHolder(seat, sessionId);
+        seat.clearOwner();
+        seat.changeState(new AvailableState(), "released by session " + sessionId);
     }
 
-    /**
-     * Confirms the booking for the owning session and transitions the seat to {@link BookedState}.
-     *
-     * @throws IllegalArgumentException if {@code sessionId} is blank
-     * @throws IllegalStateException    if the hold expired or belongs to another session
-     */
+    /** Books the seat and moves it to {@link BookedState}. */
     @Override
     public void confirmBooking(Seat seat, String sessionId) {
-        if (sessionId == null || sessionId.isBlank()) {
-            throw new IllegalArgumentException("Session ID is required to confirm a seat booking");
-        }
-        if (revertIfExpired(seat)) {
-            throw new IllegalStateException("Hold expired for seat " + seat.getSeatId());
-        }
-        String normalizedSession = sessionId.trim();
-        if (!normalizedSession.equals(seat.getHeldBySessionId())) {
-            throw new IllegalStateException(
-                    "Seat " + seat.getSeatId() + " is held by another session and cannot be booked");
-        }
-        seat.markBooked(normalizedSession);
-        seat.setState(new BookedState());
-        PatternTraceLogger.getInstance().record(
-                "State",
-                "HeldState",
-                "Seat " + seat.getSeatId() + ": HELD -> BOOKED (session=" + normalizedSession + ")"
-        );
+        requireHolder(seat, sessionId);
+        seat.assignBooking(sessionId);
+        seat.changeState(new BookedState(), "booked by session " + sessionId);
     }
 
-    /**
-     * Rejects cancelling a booking while the seat is still only held.
-     */
+    /** Not allowed: a hold is released, not cancelled. */
     @Override
     public void cancelBooking(Seat seat) {
         throw new IllegalStateException(
                 "Seat " + seat.getSeatId() + " is only held; release the hold instead of cancelling");
     }
 
-    private boolean revertIfExpired(Seat seat) {
-        if (!seat.isHoldExpired()) {
-            return false;
+    private static void requireHolder(Seat seat, String sessionId) {
+        if (!sessionId.equals(seat.getHeldBySessionId())) {
+            throw new IllegalStateException("Seat " + seat.getSeatId() + " is currently held by another session");
         }
-        seat.clearHold();
-        seat.setState(new AvailableState());
-        PatternTraceLogger.getInstance().record(
-                "State",
-                "HeldState",
-                "Seat " + seat.getSeatId() + ": HELD -> AVAILABLE (hold expired)"
-        );
-        return true;
     }
 }

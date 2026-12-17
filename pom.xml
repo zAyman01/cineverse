@@ -24,7 +24,7 @@
     </properties>
 
     <dependencies>
-        <!-- JSON serialization for REST API & Pattern Trace Inspector -->
+        <!-- JSON serialization for REST API and the pattern trace -->
         <dependency>
             <groupId>com.google.code.gson</groupId>
             <artifactId>gson</artifactId>

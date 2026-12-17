@@ -1,5 +1,7 @@
 package com.cineverse.pattern.decorator;
 
+import com.cineverse.util.Validate;
+
 /**
  * Concrete ticket component representing a single movie seat before add-ons.
  */
@@ -19,18 +21,9 @@ public class BaseMovieTicket implements TicketComponent {
      * @throws IllegalArgumentException if any argument is invalid
      */
     public BaseMovieTicket(String movieName, String seatNumber, double basePrice) {
-        if (movieName == null || movieName.isBlank()) {
-            throw new IllegalArgumentException("Movie name is required");
-        }
-        if (seatNumber == null || seatNumber.isBlank()) {
-            throw new IllegalArgumentException("Seat number is required");
-        }
-        if (!Double.isFinite(basePrice) || basePrice < 0) {
-            throw new IllegalArgumentException("Base price must be a finite non-negative number, got: " + basePrice);
-        }
-        this.movieName = movieName.trim();
-        this.seatNumber = seatNumber.trim();
-        this.basePrice = basePrice;
+        this.movieName = Validate.requireText(movieName, "Movie name");
+        this.seatNumber = Validate.requireText(seatNumber, "Seat number");
+        this.basePrice = Validate.requireNonNegative(basePrice, "Base price");
     }
 
     /**

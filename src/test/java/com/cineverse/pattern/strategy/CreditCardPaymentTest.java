@@ -16,12 +16,12 @@ class CreditCardPaymentTest {
         PaymentReceipt receipt = payment.pay(250.0, "Habiba");
 
         assertNotNull(receipt);
-        assertEquals("Credit Card", receipt.getMethod());
-        assertEquals(250.0, receipt.getAmount());
-        assertEquals("SUCCESS", receipt.getStatus());
-        assertEquals("****3456", receipt.getMaskedReference());
-        assertNotNull(receipt.getTransactionId());
-        assertNotNull(receipt.getTimestamp());
+        assertEquals("Credit Card", receipt.method());
+        assertEquals(250.0, receipt.amount());
+        assertEquals("SUCCESS", receipt.status());
+        assertEquals("****3456", receipt.maskedReference());
+        assertNotNull(receipt.transactionId());
+        assertNotNull(receipt.timestamp());
     }
 
     @Test

@@ -54,8 +54,8 @@ class BookingBuilderTest {
     }
 
     @Test
-    @DisplayName("withStatus returns a new immutable instance without mutating original")
-    void withStatusIsImmutable() {
+    @DisplayName("Confirming and cancelling return a new booking and follow the allowed order")
+    void statusChangesAreImmutableAndOrdered() {
         Booking pending = new BookingBuilder()
                 .bookingId("BK-202")
                 .customerName("Sara")
@@ -63,12 +63,19 @@ class BookingBuilderTest {
                 .paymentMethod("Cash")
                 .build();
 
-        Booking confirmed = pending.withStatus(BookingStatus.CONFIRMED);
+        Booking confirmed = pending.confirm();
 
         assertNotSame(pending, confirmed);
         assertEquals(BookingStatus.PENDING, pending.getStatus());
         assertEquals(BookingStatus.CONFIRMED, confirmed.getStatus());
-        assertThrows(IllegalArgumentException.class, () -> pending.withStatus(null));
+        assertThrows(IllegalStateException.class, confirmed::confirm);
+
+        Booking cancelled = confirmed.cancel();
+        assertEquals(BookingStatus.CANCELLED, cancelled.getStatus());
+        assertEquals("BK-202", cancelled.getBookingId());
+        assertThrows(IllegalStateException.class, cancelled::confirm);
+        assertThrows(IllegalStateException.class, cancelled::cancel);
+        assertThrows(IllegalStateException.class, () -> cancelled.withTicket(cancelled.getTicket()));
     }
 
     @Test

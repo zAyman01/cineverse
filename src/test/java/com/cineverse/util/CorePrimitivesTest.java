@@ -46,15 +46,14 @@ class CorePrimitivesTest {
     }
 
     @Test
-    @DisplayName("JsonUtil serializes Instant and LocalDateTime and validates fields strictly")
+    @DisplayName("JsonUtil serializes Instant and LocalDateTime and reads fields strictly")
     void jsonUtilRoundTripAndValidation() {
         Instant now = Instant.parse("2026-12-09T13:30:00Z");
         LocalDateTime show = LocalDateTime.of(2026, 12, 10, 20, 15);
         String serialized = JsonUtil.toJson(new TimeHolder(now, show));
-        TimeHolder parsed = JsonUtil.fromJson(serialized, TimeHolder.class);
-
-        assertEquals(now, parsed.timestamp());
-        assertEquals(show, parsed.scheduledAt());
+        JsonObject written = JsonUtil.parseObject(serialized);
+        assertEquals("2026-12-09T13:30:00Z", JsonUtil.requiredString(written, "timestamp"));
+        assertEquals("2026-12-10T20:15", JsonUtil.requiredString(written, "scheduledAt"));
 
         JsonObject obj = JsonUtil.parseObject("""
                 {"sessionId":"  S-1 ","ttl":300,"price":120.5,"seats":["A1"," A2 "],"note":null}
@@ -62,7 +61,7 @@ class CorePrimitivesTest {
         assertEquals("S-1", JsonUtil.requiredString(obj, "sessionId"));
         assertNull(JsonUtil.optionalString(obj, "note"));
         assertEquals(300, JsonUtil.requiredInt(obj, "ttl"));
-        assertEquals(60, JsonUtil.optionalInt(obj, "missing", 60));
+        assertEquals(List.of(), JsonUtil.optionalStringList(obj, "missing"));
         assertEquals(120.5, JsonUtil.requiredDouble(obj, "price"), 0.001);
         assertEquals(List.of("A1", "A2"), JsonUtil.requiredStringList(obj, "seats"));
 

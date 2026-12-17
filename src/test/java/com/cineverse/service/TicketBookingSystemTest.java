@@ -58,7 +58,7 @@ class TicketBookingSystemTest {
 
     @BeforeEach
     void scheduleShowtime() {
-        showtimeId = system.getCatalog().scheduleShowtime("MV-001", "TH-01", "2030-01-01T18:00").id();
+        showtimeId = system.getCatalog().scheduleShowtime("MV-001", "TH-01", "2030-01-01T18:00").getId();
         system.getEventManager().subscribe(recorder);
     }
 
@@ -194,7 +194,7 @@ class TicketBookingSystemTest {
                 showtimeId, List.of("C1", "C2"), new StudentDiscountStrategy(0.2), List.of("popcorn", "3D"));
 
         double seatPrice = new PricingService(new StudentDiscountStrategy(0.2))
-                .calculateShowtimeSeatPrice(system.requireShowtime(showtimeId), seat("C1"));
+                .calculateSeatPrice(system.requireShowtime(showtimeId), seat("C1"));
         PriceQuote.TicketLine line = quote.tickets().get(0);
         assertEquals(2, quote.tickets().size());
         assertEquals(seatPrice, line.seatPrice(), 0.001);
@@ -221,7 +221,7 @@ class TicketBookingSystemTest {
                 List.of("C1", "C2", "c1"), STANDARD, List.of("snack"), payment);
 
         assertEquals(List.of(expected), payment.charges);
-        assertEquals(expected, confirmation.receipt().getAmount());
+        assertEquals(expected, confirmation.receipt().amount());
         assertEquals(expected, confirmation.booking().getTotalPrice());
         assertEquals(BookingStatus.CONFIRMED, confirmation.booking().getStatus());
         assertEquals(seats, confirmation.seatIds());

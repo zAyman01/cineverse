@@ -1,102 +1,137 @@
 package com.cineverse.model.theater;
 
+import com.cineverse.util.Validate;
+
 import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Base type for every hall in the CineVerse multiplex.
- *
- * <p>A hall owns its identity, seat grid and price multiplier. The seat grid is exposed as
- * labels so the booking engine can create the seat objects of a showtime from it.
+ * A cinema hall. The subclass decides the format, seat grid, price multiplier and screen; the
+ * identifier, name and location are chosen when the hall is created.
  */
-// [Pattern: Factory Method - Product] Common interface of the halls produced by TheaterFactory.
+// [Pattern: Factory Method - Product] Common type of the halls created by TheaterFactory.
 public abstract class TheaterHall {
 
+    private final TheaterType theaterType;
+    private final int rowCount;
+    private final int seatsPerRow;
+    private final double priceMultiplier;
+    private final String screenSpec;
     private final String id;
     private final String name;
     private final String location;
 
     /**
-     * Creates a hall with the data shared by every format.
+     * Creates a hall. Only subclasses call this, passing the values of their own format.
      *
-     * @param id       unique hall identifier, for example {@code "TH-02"}
-     * @param name     hall name shown to customers
-     * @param location venue or branch the hall belongs to
-     * @throws IllegalArgumentException if an identifier, name or location is blank
+     * @param theaterType     format of the subclass
+     * @param rowCount        number of seat rows
+     * @param seatsPerRow     number of seats in each row
+     * @param priceMultiplier factor applied to every ticket price, where {@code 1.0} changes nothing
+     * @param screenSpec      projection and sound description
+     * @param id              unique hall identifier, for example {@code "TH-02"}
+     * @param name            hall name shown to customers
+     * @param location        venue the hall belongs to
+     * @throws IllegalArgumentException if the identifier, name or location is blank
      */
-    protected TheaterHall(String id, String name, String location) {
-        if (id == null || id.isBlank()) {
-            throw new IllegalArgumentException("Theater id is required");
-        }
-        if (name == null || name.isBlank()) {
-            throw new IllegalArgumentException("Theater name is required");
-        }
-        if (location == null || location.isBlank()) {
-            throw new IllegalArgumentException("Theater location is required");
-        }
-        this.id = id.trim();
-        this.name = name.trim();
-        this.location = location.trim();
+    protected TheaterHall(TheaterType theaterType, int rowCount, int seatsPerRow, double priceMultiplier,
+                          String screenSpec, String id, String name, String location) {
+        this.theaterType = theaterType;
+        this.rowCount = rowCount;
+        this.seatsPerRow = seatsPerRow;
+        this.priceMultiplier = priceMultiplier;
+        this.screenSpec = screenSpec;
+        this.id = Validate.requireText(id, "Theater id");
+        this.name = Validate.requireText(name, "Theater name");
+        this.location = Validate.requireText(location, "Theater location");
     }
 
     /**
-     * Returns the format of this hall.
+     * Returns the letter of a row.
      *
-     * @return the concrete format
+     * @param rowIndex zero-based row index
+     * @return {@code "A"} for the first row, {@code "B"} for the second, and so on
      */
-    public abstract TheaterType getTheaterType();
+    public static String rowLabel(int rowIndex) {
+        return Character.toString((char) ('A' + rowIndex));
+    }
 
     /**
-     * Returns the price modifier this format applies to the ticket price.
+     * Returns the label of every seat, row by row.
      *
-     * @return multiplier where {@code 1.0} keeps the base price
+     * @return labels from {@code A1} to the last seat of the last row
      */
-    public abstract double getPriceMultiplier();
+    public List<String> getSeatLabels() {
+        List<String> labels = new ArrayList<>(getCapacity());
+        for (int rowIndex = 0; rowIndex < rowCount; rowIndex++) {
+            for (int seatNumber = 1; seatNumber <= seatsPerRow; seatNumber++) {
+                labels.add(rowLabel(rowIndex) + seatNumber);
+            }
+        }
+        return List.copyOf(labels);
+    }
 
     /**
-     * Returns the number of seat rows in the hall.
+     * Returns the number of seats in the hall.
+     *
+     * @return rows multiplied by seats per row
+     */
+    public int getCapacity() {
+        return rowCount * seatsPerRow;
+    }
+
+    /**
+     * Returns the hall format.
+     *
+     * @return format of this hall
+     */
+    public TheaterType getTheaterType() {
+        return theaterType;
+    }
+
+    /**
+     * Returns the format name shown to the user.
+     *
+     * @return label such as {@code "4DX"}
+     */
+    public String getTypeLabel() {
+        return theaterType.getDisplayName();
+    }
+
+    /**
+     * Returns the factor applied to every ticket price in this hall.
+     *
+     * @return multiplier where {@code 1.0} changes nothing
+     */
+    public double getPriceMultiplier() {
+        return priceMultiplier;
+    }
+
+    /**
+     * Returns the number of seat rows.
      *
      * @return row count
      */
-    public abstract int getRowCount();
+    public int getRowCount() {
+        return rowCount;
+    }
 
     /**
      * Returns the number of seats in each row.
      *
      * @return seats per row
      */
-    public abstract int getSeatsPerRow();
-
-    /**
-     * Returns the projection and audio specification of the hall.
-     *
-     * @return short technical description shown on the catalog page
-     */
-    public abstract String getScreenSpec();
-
-    /**
-     * Returns the total number of seats in the hall.
-     *
-     * @return capacity derived from the seat grid
-     */
-    public int getCapacity() {
-        return getRowCount() * getSeatsPerRow();
+    public int getSeatsPerRow() {
+        return seatsPerRow;
     }
 
     /**
-     * Builds the seat labels of the hall in row-major order.
+     * Returns the projection and sound description.
      *
-     * @return labels such as {@code A1}, {@code A2} up to the last seat of the last row
+     * @return short technical description
      */
-    public List<String> getSeatLabels() {
-        List<String> labels = new ArrayList<>(getCapacity());
-        for (int row = 0; row < getRowCount(); row++) {
-            char rowLetter = (char) ('A' + row);
-            for (int seat = 1; seat <= getSeatsPerRow(); seat++) {
-                labels.add(rowLetter + Integer.toString(seat));
-            }
-        }
-        return List.copyOf(labels);
+    public String getScreenSpec() {
+        return screenSpec;
     }
 
     /**
@@ -124,14 +159,5 @@ public abstract class TheaterHall {
      */
     public String getLocation() {
         return location;
-    }
-
-    /**
-     * Returns the format label used by the catalog UI.
-     *
-     * @return label such as {@code "4DX"}
-     */
-    public String getTypeLabel() {
-        return getTheaterType().getDisplayName();
     }
 }

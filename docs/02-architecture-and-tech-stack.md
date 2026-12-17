@@ -8,7 +8,7 @@
 | **Build Tool** | Apache Maven (`pom.xml` + `mvnw`) | Native support in both **IntelliJ IDEA** and **Apache NetBeans** with zero `.iml`/`.nb-configuration` conflicts and 1-click NetBeans ZIP export. |
 | **Embedded Server** | JDK `com.sun.net.httpserver.HttpServer` | Built into the standard JDK — zero Spring Boot bloat or port/container setup, yet cleanly supports REST JSON endpoints and SSE live updates. |
 | **JSON Serialization** | Google Gson `2.11.0` | Lightweight, single-JAR dependency with clean APIs for REST payloads. |
-| **GUI Layer** | Modern HTML5 / CSS3 / Vanilla ES Modules | Replaces dated Java Swing with a sleek dark-cinema responsive UI, requires **zero Node.js / npm build step**, and works completely **offline** during university demos. |
+| **GUI Layer** | Modern HTML5 / CSS3 / Vanilla ES Modules | Replaces dated Java Swing with a clean, responsive UI, requires **zero Node.js / npm build step**, and works completely **offline** during university demos. |
 | **Testing** | JUnit 5 (`junit-jupiter 5.11.4`) | Industry-standard unit and HTTP integration testing directly from IntelliJ, NetBeans (`Alt+F6`), or `./mvnw test`. |
 
 ---
@@ -18,8 +18,8 @@
 ```mermaid
 flowchart TD
     UI["Modern Web GUI (HTML / CSS / ES Modules)"]
-    HTTP["Embedded HttpServer (com.cineverse.server)"]
-    SVC["Singleton Services (TicketBookingSystem & SessionManager)"]
+    HTTP["Embedded HttpServer and REST handlers (com.cineverse.server, com.cineverse.api)"]
+    SVC["Services (TicketBookingSystem, SessionManager, BookingService, PricingService)"]
     PAT["Design Patterns Layer (State, Strategy, Decorator, Observer, Builder)"]
     DOM["Domain & Factories (MovieFactory, TheaterFactory, Showtime, Seat, Booking)"]
     STORE["SeedDataLoader & PatternTraceLogger"]
@@ -47,15 +47,28 @@ flowchart TD
 | `com.cineverse.model.movie` | **Factory #1** — Movies by genre | `Movie`, `MovieGenre`, `ActionMovie`, `ComedyMovie`, `DramaMovie`, `SciFiMovie`, `AnimationMovie`, `MovieFactory` |
 | `com.cineverse.model.theater` | **Factory #2** — Theater halls by format | `TheaterHall`, `TheaterType`, `StandardHall`, `IMAXHall`, `VIPHall`, `FourDXHall`, `TheaterFactory` |
 | `com.cineverse.pattern.state` | **State** — Seat lifecycle | `SeatState`, `AvailableState`, `HeldState`, `BookedState` |
-| `com.cineverse.pattern.strategy` | **Strategy** — Pricing & Payment | `PricingStrategy` (+5 impls), `PaymentStrategy` (+3 impls) |
-| `com.cineverse.pattern.decorator` | **Decorator** — Ticket add-ons | `TicketComponent`, `BaseMovieTicket`, `TicketDecorator` (+5 add-ons) |
+| `com.cineverse.pattern.strategy` | **Strategy** — Pricing & Payment | `PricingStrategy`, `AbstractPricingStrategy` (+5 impls), `PaymentStrategy`, `AbstractPaymentStrategy` (+3 impls) |
+| `com.cineverse.pattern.decorator` | **Decorator** — Ticket add-ons | `TicketComponent`, `BaseMovieTicket`, `TicketDecorator` (+5 add-ons), `AddOn`, `GroupTicket` |
 | `com.cineverse.pattern.observer` | **Observer** — Real-time events | `BookingEvent`, `BookingEventType`, `BookingObserver`, `BookingEventManager` (+3 observers) |
 | `com.cineverse.pattern.builder` | **Builder** — Booking assembly | `BookingBuilder`, `Booking`, `BookingStatus` |
-| `com.cineverse.service` | **Singletons (x2)** — Core engines | `TicketBookingSystem`, `SessionManager`, plus booking, ticket and pricing services |
+| `com.cineverse.service` | **Singletons (x2)** and business rules | `TicketBookingSystem`, `SessionManager`, `BookingService`, `PricingService`, `PriceQuote`, `BookingConfirmation`, `PrintableTicket` |
 | `com.cineverse.catalog` | Catalog store | `Catalog` |
-| `com.cineverse.api` | Catalog, pricing & payment REST handlers | `CatalogApi`, `MovieApiHandler`, `TheaterApiHandler`, `ShowtimeApiHandler`, `PricingApiHandler` |
-| `com.cineverse.server` | HTTP / SSE transport & static serving | `CineVerseServer`, `SeatApiHandler`, `BookingHttpHandler`, `SessionApiHandler`, `LiveApiHandler` |
-| `com.cineverse.util` | Infrastructure utilities | `JsonUtil`, `PatternTraceLogger`, `SeedDataLoader` |
+| `com.cineverse.api` | REST and SSE handlers, one per subject | `ApiSupport`, `MovieApiHandler`, `TheaterApiHandler`, `ShowtimeApiHandler`, `SeatApiHandler`, `CheckoutApiHandler`, `BookingApiHandler`, `SessionApiHandler`, `LiveApiHandler`, `HealthApiHandler` |
+| `com.cineverse.server` | HTTP server & static files | `CineVerseServer`, `StaticFileHandler` |
+| `com.cineverse.util` | Shared helpers | `Validate`, `Money`, `EnumLabels`, `JsonUtil`, `PatternTraceLogger`, `SeedDataLoader` |
+
+### Web UI Files (`src/main/resources/web`)
+
+| File | Responsibility |
+|------|----------------|
+| `catalog.html`, `index.html`, `bookings.html` | The pages Movies, Book seats, and My Bookings |
+| `css/styles.css` | The only stylesheet, with a table of contents at the top |
+| `js/api.js` | Every request to the server, and the session of the browser tab |
+| `js/dom.js`, `js/labels.js` | Helpers for page content, and names for fixed keys |
+| `js/liveEvents.js` | Server-sent events and waitlist alerts |
+| `js/catalog.js`, `js/bookings.js` | The Movies page and the My Bookings page |
+| `js/seatMap.js`, `js/checkout.js`, `js/preferences.js` | The three parts of the Book seats page |
+| `js/inspector.js` | The "Under the hood" panel on every page |
 
 ---
 

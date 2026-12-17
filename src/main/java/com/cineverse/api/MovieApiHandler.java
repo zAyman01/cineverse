@@ -4,121 +4,83 @@ import com.cineverse.catalog.Catalog;
 import com.cineverse.model.movie.Movie;
 import com.cineverse.model.movie.MovieFactory;
 import com.cineverse.model.movie.MovieGenre;
+import com.cineverse.util.JsonUtil;
 import com.google.gson.JsonObject;
 import com.sun.net.httpserver.HttpExchange;
-import com.sun.net.httpserver.HttpHandler;
+import com.sun.net.httpserver.HttpServer;
 
 import java.io.IOException;
-import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.NoSuchElementException;
 
 /**
- * Serves the movie catalog at {@code /api/movies}.
+ * Movie endpoints.
  *
- * <p>{@code GET} lists the catalog and accepts an optional {@code genre} and {@code q} filter;
- * {@code POST} adds a movie through {@link MovieFactory}.
+ * <ul>
+ *   <li>{@code GET /api/movies?genre=&q=} lists movies, optionally by genre and title text</li>
+ *   <li>{@code POST /api/movies} adds a movie through {@link MovieFactory}</li>
+ * </ul>
  */
-public class MovieApiHandler implements HttpHandler {
+public final class MovieApiHandler {
 
     private final Catalog catalog;
 
-    /**
-     * Creates the handler for a catalog.
-     *
-     * @param catalog catalog the endpoint reads from and writes to
-     */
-    public MovieApiHandler(Catalog catalog) {
+    private MovieApiHandler(Catalog catalog) {
         this.catalog = catalog;
     }
 
     /**
-     * Dispatches a request to the list or create operation.
+     * Adds the endpoints to a server.
      *
-     * @param exchange current request
-     * @throws IOException if the response cannot be written
+     * @param server  server to extend
+     * @param catalog catalog to read and change
      */
-    @Override
-    public void handle(HttpExchange exchange) throws IOException {
-        try {
-            String method = exchange.getRequestMethod();
-            if ("GET".equalsIgnoreCase(method)) {
-                listMovies(exchange);
-            } else if ("POST".equalsIgnoreCase(method)) {
-                createMovie(exchange);
-            } else {
-                exchange.getResponseHeaders().set("Allow", "GET, POST");
-                ApiSupport.sendError(exchange, 405, "Method not allowed: " + method);
-            }
-        } catch (NoSuchElementException ex) {
-            ApiSupport.sendError(exchange, 404, ex.getMessage());
-        } catch (IllegalArgumentException ex) {
-            ApiSupport.sendError(exchange, 400, ex.getMessage());
-        } catch (RuntimeException ex) {
-            ApiSupport.sendError(exchange, 500, "Unexpected error: " + ex.getMessage());
+    public static void register(HttpServer server, Catalog catalog) {
+        MovieApiHandler handler = new MovieApiHandler(catalog);
+        server.createContext("/api/movies", ApiSupport.endpoint(handler::handle));
+    }
+
+    private void handle(HttpExchange exchange) throws IOException {
+        switch (exchange.getRequestMethod()) {
+            case "GET" -> listMovies(exchange);
+            case "POST" -> addMovie(exchange);
+            default -> throw new ApiSupport.MethodNotAllowedException("GET, POST", exchange);
         }
     }
 
     private void listMovies(HttpExchange exchange) throws IOException {
-        String genreParam = ApiSupport.queryParam(exchange, "genre");
-        MovieGenre genre = (genreParam == null || genreParam.isBlank()) ? null : MovieGenre.fromLabel(genreParam);
-        String query = ApiSupport.queryParam(exchange, "q");
+        String genreText = ApiSupport.queryParam(exchange, "genre");
+        MovieGenre genre = genreText == null ? null : MovieGenre.fromLabel(genreText);
+        List<MovieResponse> movies = catalog.listMovies(genre, ApiSupport.queryParam(exchange, "q")).stream()
+                .map(MovieResponse::of)
+                .toList();
 
-        List<Map<String, Object>> movies = new ArrayList<>();
-        for (Movie movie : catalog.listMovies(genre, query)) {
-            movies.add(toView(movie));
-        }
-
-        Map<String, Object> payload = new LinkedHashMap<>();
-        payload.put("count", movies.size());
-        payload.put("genres", genreOptions());
-        payload.put("movies", movies);
-        ApiSupport.sendJson(exchange, 200, payload);
+        Map<String, Object> response = new LinkedHashMap<>();
+        response.put("count", movies.size());
+        response.put("genres", MovieFactory.supportedGenres().stream().map(GenreOption::of).toList());
+        response.put("movies", movies);
+        ApiSupport.sendJson(exchange, 200, response);
     }
 
-    private void createMovie(HttpExchange exchange) throws IOException {
-        JsonObject body = ApiSupport.parseObject(ApiSupport.readBody(exchange));
-        MovieGenre genre = MovieGenre.fromLabel(ApiSupport.requiredString(body, "genre"));
-        String title = ApiSupport.requiredString(body, "title");
-        int durationMinutes = ApiSupport.requiredInt(body, "durationMinutes");
-        double basePrice = ApiSupport.requiredDouble(body, "basePrice");
-        String ageRating = ApiSupport.optionalString(body, "ageRating");
-        String id = ApiSupport.optionalString(body, "id");
-        if (id == null) {
-            id = catalog.nextMovieId();
-        }
+    private void addMovie(HttpExchange exchange) throws IOException {
+        JsonObject body = ApiSupport.readJson(exchange);
+        MovieGenre genre = MovieGenre.fromLabel(JsonUtil.requiredString(body, "genre"));
+        String title = JsonUtil.requiredString(body, "title");
+        int durationMinutes = JsonUtil.requiredInt(body, "durationMinutes");
+        double basePrice = JsonUtil.requiredDouble(body, "basePrice");
+        String ageRating = JsonUtil.optionalString(body, "ageRating");
 
-        Movie movie = MovieFactory.createMovie(genre, id, title, durationMinutes, ageRating, basePrice);
-        catalog.addMovie(movie);
-        ApiSupport.sendJson(exchange, 201, toView(movie));
+        Movie movie = catalog.addMovie(MovieFactory.createMovie(
+                genre, catalog.nextMovieId(), title, durationMinutes, ageRating, basePrice));
+        ApiSupport.sendJson(exchange, 201, MovieResponse.of(movie));
     }
 
-    private List<Map<String, Object>> genreOptions() {
-        List<Map<String, Object>> options = new ArrayList<>();
-        for (MovieGenre genre : MovieFactory.supportedGenres()) {
-            Map<String, Object> option = new LinkedHashMap<>();
-            option.put("name", genre.name());
-            option.put("label", genre.getDisplayName());
-            option.put("defaultAgeRating", genre.getDefaultAgeRating());
-            options.add(option);
-        }
-        return options;
-    }
+    /** A genre the user can choose. */
+    private record GenreOption(String name, String label, String defaultAgeRating) {
 
-    private Map<String, Object> toView(Movie movie) {
-        Map<String, Object> view = new LinkedHashMap<>();
-        view.put("id", movie.getId());
-        view.put("title", movie.getTitle());
-        view.put("genre", movie.getGenre().name());
-        view.put("genreLabel", movie.getGenreLabel());
-        view.put("durationMinutes", movie.getDurationMinutes());
-        view.put("ageRating", movie.getAgeRating());
-        view.put("basePrice", movie.getBasePrice());
-        view.put("genreSurcharge", movie.getGenreSurcharge());
-        view.put("familyFriendly", movie.isFamilyFriendly());
-        view.put("largeFormatPreferred", movie.isLargeFormatPreferred());
-        return view;
+        static GenreOption of(MovieGenre genre) {
+            return new GenreOption(genre.name(), genre.getDisplayName(), genre.getDefaultAgeRating());
+        }
     }
 }

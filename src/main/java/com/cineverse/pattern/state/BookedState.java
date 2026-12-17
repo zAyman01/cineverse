@@ -1,57 +1,48 @@
 package com.cineverse.pattern.state;
 
 import com.cineverse.model.Seat;
-import com.cineverse.util.PatternTraceLogger;
 
 /**
- * Concrete state representing a permanently booked {@link Seat}.
+ * The seat is paid for. It can only be cancelled.
  */
-// [Pattern: State - ConcreteState] Rejects holds/releases/re-bookings and restores availability on cancellation.
+// [Pattern: State - ConcreteState] BOOKED: cancel moves the seat to AVAILABLE.
 public class BookedState implements SeatState {
 
-    /**
-     * {@inheritDoc}
-     */
+    /** Name of this state. */
+    public static final String NAME = "BOOKED";
+
+    /** {@inheritDoc} */
     @Override
     public String getStateName() {
-        return "BOOKED";
+        return NAME;
     }
 
-    /**
-     * Rejects holding a seat that is already booked.
-     */
+    /** Not allowed: the seat is taken. */
     @Override
     public void hold(Seat seat, String sessionId, long ttlSeconds) {
-        throw new IllegalStateException("Seat " + seat.getSeatId() + " is already booked");
+        throw alreadyBooked(seat);
     }
 
-    /**
-     * Rejects releasing a booked seat via hold release.
-     */
+    /** Not allowed: a booking is cancelled, not released. */
     @Override
     public void release(Seat seat, String sessionId) {
-        throw new IllegalStateException("Seat " + seat.getSeatId() + " is already booked; cancel the booking instead");
+        throw alreadyBooked(seat);
     }
 
-    /**
-     * Rejects confirming a seat that is already booked.
-     */
+    /** Not allowed: the seat is taken. */
     @Override
     public void confirmBooking(Seat seat, String sessionId) {
-        throw new IllegalStateException("Seat " + seat.getSeatId() + " is already booked");
+        throw alreadyBooked(seat);
     }
 
-    /**
-     * Cancels the booking, clears ownership metadata, and restores the seat to {@link AvailableState}.
-     */
+    /** Frees the seat and moves it to {@link AvailableState}. */
     @Override
     public void cancelBooking(Seat seat) {
-        seat.clearHold();
-        seat.setState(new AvailableState());
-        PatternTraceLogger.getInstance().record(
-                "State",
-                "BookedState",
-                "Seat " + seat.getSeatId() + ": BOOKED -> AVAILABLE (booking cancelled)"
-        );
+        seat.clearOwner();
+        seat.changeState(new AvailableState(), "booking cancelled");
+    }
+
+    private static IllegalStateException alreadyBooked(Seat seat) {
+        return new IllegalStateException("Seat " + seat.getSeatId() + " is already booked");
     }
 }

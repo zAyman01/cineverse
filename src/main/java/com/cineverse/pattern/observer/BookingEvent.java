@@ -1,5 +1,7 @@
 package com.cineverse.pattern.observer;
 
+import com.cineverse.util.Validate;
+
 import java.time.Instant;
 import java.util.Objects;
 
@@ -28,15 +30,9 @@ public record BookingEvent(
      */
     public BookingEvent {
         Objects.requireNonNull(type, "Event type is required");
-        if (showtimeId == null || showtimeId.isBlank()) {
-            throw new IllegalArgumentException("Showtime id is required");
-        }
-        showtimeId = showtimeId.trim();
+        showtimeId = Validate.requireText(showtimeId, "Showtime ID");
         sessionId = (sessionId == null || sessionId.isBlank()) ? null : sessionId.trim();
-        if (message == null || message.isBlank()) {
-            throw new IllegalArgumentException("Message is required");
-        }
-        message = message.trim();
+        message = Validate.requireText(message, "Message");
         Objects.requireNonNull(timestamp, "Timestamp is required");
     }
 

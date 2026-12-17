@@ -1,6 +1,7 @@
 package com.cineverse.model.movie;
 
 import com.cineverse.util.PatternTraceLogger;
+import com.cineverse.util.Validate;
 
 import java.util.List;
 
@@ -30,9 +31,7 @@ public final class MovieFactory {
      */
     public static Movie createMovie(MovieGenre genre, String id, String title, int durationMinutes,
                                     String ageRating, double basePrice) {
-        if (genre == null) {
-            throw new IllegalArgumentException("Movie genre is required");
-        }
+        Validate.requirePresent(genre, "Movie genre");
         String rating = (ageRating == null || ageRating.isBlank()) ? genre.getDefaultAgeRating() : ageRating;
         Movie movie = switch (genre) {
             case ACTION -> new ActionMovie(id, title, durationMinutes, rating, basePrice);

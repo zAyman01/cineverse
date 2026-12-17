@@ -56,7 +56,7 @@ Every teammate must follow these conventions before merging a PR:
 1. **Javadoc on every public class and method** explaining *purpose* and *contract*.
 2. **Explicit pattern tag comments** on every class implementing a GoF role, e.g.:
    ```java
-   // [Pattern: State - ConcreteState] Represents a seat temporarily locked by a user session.
+   // [Pattern: State - ConcreteState] HELD: release moves the seat to AVAILABLE, confirm to BOOKED.
    ```
 3. **Unit tests per pattern**: Every pattern package (`state`, `strategy`, `decorator`, `observer`, `builder`, `movie`, `theater`, `service`) must have a dedicated `*Test.java` class in `src/test/java/com/cineverse/`.
 4. **No business logic in JS**: All price math, state transitions, and validation happen in Java and are returned via JSON.

@@ -6,13 +6,13 @@ import com.cineverse.pattern.builder.Booking;
 import java.util.List;
 
 /**
- * A paid {@link Booking} together with the seats and payment it belongs to.
+ * A booking paid at checkout, with the seats and payment that belong to it.
  *
- * @param booking    booking assembled by {@code BookingBuilder}; its ticket covers every seat
+ * @param booking    the booking; its ticket covers every seat
  * @param showtimeId showtime the seats belong to
  * @param sessionId  session that made the booking
  * @param seatIds    booked seat labels
- * @param receipt    receipt returned by the payment strategy
+ * @param receipt    proof of payment
  */
 public record BookingConfirmation(
         Booking booking,
@@ -21,10 +21,18 @@ public record BookingConfirmation(
         List<String> seatIds,
         PaymentReceipt receipt) {
 
-    /**
-     * Copies the seat labels so the confirmation cannot change after it is created.
-     */
+    /** Copies the seat labels, so the confirmation cannot change later. */
     public BookingConfirmation {
         seatIds = List.copyOf(seatIds);
+    }
+
+    /**
+     * Cancels the booking and keeps the seats and receipt for the history.
+     *
+     * @return the confirmation with a cancelled booking
+     * @throws IllegalStateException if the booking is already cancelled
+     */
+    public BookingConfirmation cancel() {
+        return new BookingConfirmation(booking.cancel(), showtimeId, sessionId, seatIds, receipt);
     }
 }

@@ -1,6 +1,7 @@
 package com.cineverse.model.theater;
 
 import com.cineverse.util.PatternTraceLogger;
+import com.cineverse.util.Validate;
 
 import java.util.List;
 
@@ -27,9 +28,7 @@ public final class TheaterFactory {
      * @throws IllegalArgumentException if the format is missing or the hall data is invalid
      */
     public static TheaterHall createTheater(TheaterType type, String id, String name, String location) {
-        if (type == null) {
-            throw new IllegalArgumentException("Theater type is required");
-        }
+        Validate.requirePresent(type, "Theater type");
         TheaterHall hall = switch (type) {
             case STANDARD -> new StandardHall(id, name, location);
             case IMAX -> new IMAXHall(id, name, location);

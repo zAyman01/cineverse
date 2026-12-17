@@ -1,17 +1,15 @@
 package com.cineverse.service;
 
-import com.cineverse.model.SeatTier;
 import com.cineverse.model.Showtime;
 import com.cineverse.model.User;
 import com.cineverse.model.UserPreferences;
 import com.cineverse.model.UserSession;
-import com.cineverse.model.theater.TheaterType;
 import com.cineverse.util.PatternTraceLogger;
+import com.cineverse.util.Validate;
 
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
-import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.NoSuchElementException;
@@ -30,6 +28,11 @@ public class SessionManager {
     private static final int GENRE_MATCH_POINTS = 3;
     private static final int THEATER_MATCH_POINTS = 2;
     private static final int SEAT_MATCH_POINTS = 1;
+
+    private static final Comparator<ScoredShowtime> BEST_MATCH_FIRST =
+            Comparator.comparingInt(ScoredShowtime::points).reversed()
+                    .thenComparing(scored -> scored.showtime().getStartsAt())
+                    .thenComparing(scored -> scored.showtime().getId());
 
     private final Map<String, UserSession> sessions = new ConcurrentHashMap<>();
     private volatile Supplier<Collection<Showtime>> showtimeSource = () -> List.of();
@@ -60,10 +63,7 @@ public class SessionManager {
      * @return the existing or newly created session
      */
     public UserSession createOrGetSession(String sessionId, String userName) {
-        if (sessionId == null || sessionId.isBlank()) {
-            throw new IllegalArgumentException("Session id is required");
-        }
-        String id = sessionId.trim();
+        String id = Validate.requireText(sessionId, "Session ID");
         UserSession existing = sessions.get(id);
         if (existing != null) {
             return existing;
@@ -114,11 +114,8 @@ public class SessionManager {
      * @throws NoSuchElementException if the session does not exist
      */
     public UserSession requireSession(String sessionId) {
-        UserSession session = findSession(sessionId).orElse(null);
-        if (session == null) {
-            throw new NoSuchElementException("Unknown session '" + sessionId + "'");
-        }
-        return session;
+        return findSession(sessionId)
+                .orElseThrow(() -> new NoSuchElementException("Unknown session '" + sessionId + "'"));
     }
 
     /**
@@ -132,15 +129,6 @@ public class SessionManager {
             return false;
         }
         return sessions.remove(sessionId.trim()) != null;
-    }
-
-    /**
-     * Returns how many sessions are currently registered.
-     *
-     * @return session count
-     */
-    public int sessionCount() {
-        return sessions.size();
     }
 
     /**
@@ -176,38 +164,34 @@ public class SessionManager {
     public List<Showtime> getRecommendedShowtimes(String sessionId, Collection<Showtime> showtimes) {
         Objects.requireNonNull(showtimes, "Showtimes are required");
         UserSession session = requireSession(sessionId);
-        UserPreferences prefs = session.getPreferences();
-        List<Showtime> ranked = new ArrayList<>(showtimes.size());
-        Map<Showtime, Integer> scores = new IdentityHashMap<>(showtimes.size());
+        // Scores are calculated once, because another customer may take a seat while the list is sorted.
+        List<ScoredShowtime> scored = new ArrayList<>();
         for (Showtime showtime : showtimes) {
             Objects.requireNonNull(showtime, "Showtime entry must not be null");
-            ranked.add(showtime);
-            scores.put(showtime, score(showtime, prefs));
+            scored.add(new ScoredShowtime(showtime, score(showtime, session.getPreferences())));
         }
-        ranked.sort(Comparator.comparingInt((Showtime s) -> scores.get(s)).reversed()
-                .thenComparing(Showtime::getStartsAt)
-                .thenComparing(Showtime::getId));
+        scored.sort(BEST_MATCH_FIRST);
         PatternTraceLogger.getInstance().record("Singleton", "SessionManager",
-                "Ranked " + ranked.size() + " showtimes for session " + session.getSessionId());
-        return List.copyOf(ranked);
+                "Ranked " + scored.size() + " showtimes for session " + session.getSessionId());
+        return scored.stream().map(ScoredShowtime::showtime).toList();
     }
 
-    private static int score(Showtime showtime, UserPreferences prefs) {
+    /** A showtime with the points it earned for one user. */
+    private record ScoredShowtime(Showtime showtime, int points) {
+    }
+
+    private static int score(Showtime showtime, UserPreferences preferences) {
         int points = 0;
-        if (prefs.favoriteGenres().contains(showtime.getMovie().getGenre())) {
+        if (preferences.favoriteGenres().contains(showtime.getMovie().getGenre())) {
             points += GENRE_MATCH_POINTS;
         }
-        TheaterType hallType = showtime.getTheaterHall().getTheaterType();
-        if (prefs.preferredTheaterType() != null && prefs.preferredTheaterType() == hallType) {
+        if (preferences.preferredTheaterType() == showtime.getTheaterHall().getTheaterType()) {
             points += THEATER_MATCH_POINTS;
         }
-        SeatTier preferredTier = prefs.preferredSeatTier();
-        if (preferredTier != null) {
-            boolean hasAvailableTier = showtime.getSeatList().stream()
-                    .anyMatch(seat -> seat.getTier() == preferredTier && "AVAILABLE".equals(seat.getStateName()));
-            if (hasAvailableTier) {
-                points += SEAT_MATCH_POINTS;
-            }
+        boolean preferredSeatAvailable = showtime.getSeats().stream()
+                .anyMatch(seat -> seat.getTier() == preferences.preferredSeatTier() && seat.isAvailable());
+        if (preferredSeatAvailable) {
+            points += SEAT_MATCH_POINTS;
         }
         return points;
     }

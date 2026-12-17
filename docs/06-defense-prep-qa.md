@@ -18,11 +18,11 @@ During the individual oral defense, evaluators verify that each student truly un
 
 ### Q4: Why use `MovieFactory` and `TheaterFactory` instead of calling `new ActionMovie(...)` or `new IMAXHall(...)` directly?
 - Callers (`CineVerseServer`, `SeedDataLoader`, admin endpoints) only depend on the abstractions `Movie` and `TheaterHall`.
-- All genre-specific defaults and theater seat-grid generation rules live inside the factories. Adding a new genre (e.g., `HORROR`) or hall type (e.g., `DOLBY_ATMOS`) requires minimal changes without touching UI or booking code.
+- The default rating is applied by the factory, and the surcharge or seat grid lives in the concrete class. Adding a new genre (e.g., `HORROR`) or hall type (e.g., `DOLBY_ATMOS`) requires minimal changes without touching UI or booking code.
 
 ### Q5: How does the `State` pattern improve seat booking compared to a `String status` field with `if/else`?
 - With a `String status`, every operation (`hold`, `release`, `confirmBooking`, `cancelBooking`) duplicates branching logic across methods.
-- With `SeatState` (`AvailableState`, `HeldState`, `BookedState`), each state object enforces only the transitions valid for that state. For example, `BookedState.hold(...)` immediately rejects the call, and `HeldState` checks whether the hold timer expired.
+- With `SeatState` (`AvailableState`, `HeldState`, `BookedState`), each state object enforces only the transitions valid for that state. For example, `BookedState.hold(...)` immediately rejects the call, and `HeldState` accepts only the session that holds the seat. `Seat` clears a hold that ran out before it asks the state.
 
 ### Q6: What is the difference between the `Strategy` pattern and the `State` pattern in CineVerse?
 - Both encapsulate behavior behind interfaces, but their **intent** differs:
@@ -44,7 +44,7 @@ During the individual oral defense, evaluators verify that each student truly un
 
 ### Q10: Why did you build a Web GUI served by Java's `HttpServer` instead of Java Swing?
 - Java Swing looks dated and mixes UI event-dispatch logic with domain logic.
-- Serving HTML/CSS/JS directly from Java's built-in `com.sun.net.httpserver.HttpServer` gives us a modern, responsive dark-cinema UI, works **100% offline** with zero Node.js installation, and keeps **all 7 Design Patterns in pure Java** on the backend.
+- Serving HTML/CSS/JS directly from Java's built-in `com.sun.net.httpserver.HttpServer` gives us a modern, responsive UI, works **100% offline** with zero Node.js installation, and keeps **all 7 Design Patterns in pure Java** on the backend.
 
 ### Q11: Can the backend Design Patterns be tested without launching the browser?
 - Yes! Every pattern (`MovieFactory`, `TheaterFactory`, `SeatState`, `PricingStrategy`, `TicketDecorator`, `BookingEventManager`, `BookingBuilder`, `TicketBookingSystem`, `SessionManager`) is pure Java in `com.cineverse.*` and tested directly with JUnit 5 (`./mvnw test`).

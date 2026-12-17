@@ -14,7 +14,7 @@ CineVerse is built on **Idea #10: Movie Ticket Booking System** (*"A system for 
 | **Team Size (3–5 Students)** | Balanced participation for individual grading | Modular packages with clear 3-, 4-, and 5-member split matrices |
 | **NetBeans Export Submission** | Full code folder exported from NetBeans | Pure Maven structure + preconfigured `nbactions.xml` for 1-click NetBeans open, run, test, and **Export Project -> To ZIP** |
 | **Documentation & Comments** | Class docs, pattern justifications, and well-commented code | 6 structured docs in `docs/`, `package-info.java` per package, Javadoc on public APIs, and inline `[Pattern: ...]` comments |
-| **Individual Oral Defense** | Each student understands their parts & the patterns | Clean ownership boundaries + dedicated [Oral Defense Q&A Guide](06-defense-prep-qa.md) + live Pattern Trace Inspector |
+| **Individual Oral Defense** | Each student understands their parts & the patterns | Clean ownership boundaries + dedicated [Oral Defense Q&A Guide](06-defense-prep-qa.md) + live "Under the hood" panel |
 
 ---
 
@@ -27,7 +27,7 @@ Instead of a basic console menu or static Swing CRUD form, CineVerse delivers **
 2. **Genre-Rich Movie Catalog (`MovieFactory`)**
    - Supports **Action**, **Comedy**, **Drama**, **Sci-Fi**, and **Animation** movies with genre-specific badges, ratings, immersive metadata (e.g., stunt intensity, IMAX suitability, family-friendly flags), and pricing modifiers.
 3. **Personalized User Preferences & Smart Recommendations (`SessionManager`)**
-   - Users maintain `UserPreferences` (favorite genres, preferred theater format, preferred seat tier). The home screen automatically ranks and recommends matching showtimes.
+   - Users maintain `UserPreferences` (favorite genres, preferred theater format, preferred seat tier). The booking page automatically ranks and recommends matching showtimes.
 4. **Concurrency-Safe Timed Seat Holding (`State` Pattern + `TicketBookingSystem`)**
    - Clicking a seat transitions it from `AvailableState` -> `HeldState` for a countdown window (e.g., 5 minutes), locking it to that user's session so two customers can never double-book the same seat. Expired holds automatically revert to `AvailableState`.
 5. **Dynamic Pricing & Flexible Checkout (`Strategy` Pattern)**
@@ -37,8 +37,8 @@ Instead of a basic console menu or static Swing CRUD form, CineVerse delivers **
    - Users customize any ticket with stackable add-ons (`PopcornAddon`, `ThreeDAddon`, `VipAddon`, `PremiumSeatAddon`, `SnackAddon`), seeing the itemized description and cumulative cost update live.
 7. **Real-Time Seat Sync, Waitlists & Admin Analytics (`Observer` Pattern)**
    - Open two browser tabs side by side: holding or booking a seat in Tab A updates Tab B immediately via Server-Sent Events (SSE). Any showtime has a waitlist that alerts waiting users when a seat is released or a booking is cancelled.
-8. **Live Design Pattern Trace Inspector (Demo Superpower)**
-   - A collapsible side drawer in the Web UI records every Design Pattern triggered in real time (e.g., `[State] Seat B4: AVAILABLE -> HELD`, `[Observer] Notifying 3 observers of SEAT_HELD`), letting evaluators *see* the patterns executing live during the defense.
+8. **"Under the Hood" Panel with Live Design Pattern Calls**
+   - A side panel on every page of the Web UI shows every Design Pattern triggered in real time (e.g., `State: Seat B4: AVAILABLE -> HELD`, `Observer: Notifying 3 observers of SEAT_HELD`), letting evaluators *see* the patterns executing live during the defense.
 
 ---
 

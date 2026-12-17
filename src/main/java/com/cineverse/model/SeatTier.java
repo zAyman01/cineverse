@@ -1,6 +1,6 @@
 package com.cineverse.model;
 
-import java.util.Locale;
+import com.cineverse.util.EnumLabels;
 
 /**
  * Seat comfort and pricing tiers supported across CineVerse theater halls.
@@ -57,21 +57,11 @@ public enum SeatTier {
      * Resolves a {@link SeatTier} from a constant name or display label, ignoring case, spaces,
      * and hyphens.
      *
-     * @param raw tier label supplied by a caller
+     * @param text tier label supplied by a caller
      * @return matching {@link SeatTier}
-     * @throws IllegalArgumentException if {@code raw} is blank or unknown
+     * @throws IllegalArgumentException if {@code text} is blank or unknown
      */
-    public static SeatTier fromLabel(String raw) {
-        if (raw == null || raw.isBlank()) {
-            throw new IllegalArgumentException("Seat tier is required");
-        }
-        String trimmed = raw.trim();
-        String normalized = trimmed.toUpperCase(Locale.ROOT).replace('-', '_').replace(' ', '_');
-        for (SeatTier tier : values()) {
-            if (tier.name().equals(normalized) || tier.displayName.equalsIgnoreCase(trimmed)) {
-                return tier;
-            }
-        }
-        throw new IllegalArgumentException("Unsupported seat tier: " + raw);
+    public static SeatTier fromLabel(String text) {
+        return EnumLabels.find(values(), SeatTier::getDisplayName, text, "Seat tier");
     }
 }

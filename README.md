@@ -2,7 +2,7 @@
 
 > **Idea #10 Upgraded** | **7 GoF Design Patterns** (2 Mandatory + 5 Supporting) | **Java 17+ & Maven** | **Modern Web GUI** | **IntelliJ IDEA & Apache NetBeans Ready**
 
-CineVerse upgrades the classic **Movie Ticket Booking System** into a production-inspired cinema platform featuring multi-format theaters (Standard, IMAX, VIP, 4DX), personalized recommendations, timed seat locking to prevent double-booking, dynamic pricing & payment strategies, recursive ticket add-ons, real-time seat synchronization, and a built-in **Live Design Pattern Trace Inspector** for project demos and oral defense.
+CineVerse upgrades the classic **Movie Ticket Booking System** into a production-inspired cinema platform featuring multi-format theaters (Standard, IMAX, VIP, 4DX), personalized recommendations, timed seat locking to prevent double-booking, dynamic pricing & payment strategies, recursive ticket add-ons, real-time seat synchronization, and a built-in **"Under the hood" panel** that shows live design pattern calls during project demos and the oral defense.
 
 ---
 
@@ -70,16 +70,32 @@ cineverse/
     ├── main/
     │   ├── java/com/cineverse/
     │   │   ├── Main.java            # Application bootstrap & CLI flags
-    │   │   ├── api/                 # Catalog, pricing & payment REST handlers
+    │   │   ├── api/                 # REST API, one handler class per subject
     │   │   ├── catalog/             # Movies, halls & showtimes store
     │   │   ├── model/               # Core entities, MovieFactory & TheaterFactory
     │   │   ├── pattern/             # State, Strategy, Decorator, Observer, Builder
-    │   │   ├── service/             # Singletons: TicketBookingSystem & SessionManager
-    │   │   ├── server/              # Embedded JDK HttpServer (REST, SSE + static Web UI)
-    │   │   └── util/                # JsonUtil, PatternTraceLogger, SeedDataLoader
-    │   └── resources/web/           # Modern offline-ready HTML/CSS/JS Web GUI
+    │   │   ├── service/             # Business rules: TicketBookingSystem, SessionManager, BookingService, PricingService
+    │   │   ├── server/              # Embedded JDK HttpServer and static file handler
+    │   │   └── util/                # Validate, Money, JsonUtil, PatternTraceLogger, SeedDataLoader
+    │   └── resources/web/           # Offline web UI: 3 pages, 1 stylesheet, small JS modules
     └── test/java/com/cineverse/     # JUnit 5 smoke, pattern, and integration tests
 ```
+
+---
+
+## How to Read the Code
+
+Follow one purchase from the click to the booking:
+
+1. `resources/web/js/seatMap.js`: a click on a seat sends `POST /api/seats/hold`.
+2. `api/SeatApiHandler`: reads the request and calls the booking system.
+3. `service/TicketBookingSystem`: locks the showtime, then changes the seats.
+4. `model/Seat` and `pattern/state`: decide whether the seat may be held.
+5. `service/PricingService`, `pattern/strategy` and `pattern/decorator`: calculate the price with the chosen price type and extras.
+6. `pattern/builder/BookingBuilder`: creates the booking after the payment method is chosen.
+7. `pattern/observer`: tells open pages, the waitlist and the totals what happened.
+
+Every class that belongs to a design pattern has a `// [Pattern: ...]` comment, and every package has a `package-info.java` that explains its classes.
 
 ---
 

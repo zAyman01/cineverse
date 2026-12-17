@@ -32,14 +32,13 @@ CineVerse exceeds the course requirement of at least 5 Design Patterns by implem
 classDiagram
     class TicketBookingSystem {
         -Catalog catalog
-        -Map~String, Showtime~ showtimes
         -Map~String, BookingConfirmation~ bookings
         -TicketBookingSystem()
         +getInstance() TicketBookingSystem
         +holdSeats(showtimeId, sessionId, seatIds) List~SeatView~
         +releaseSeats(showtimeId, sessionId, seatIds) List~SeatView~
-        +previewPrice(showtimeId, seatIds, pricingStrategy, addOns) PriceQuote
-        +confirmBooking(showtimeId, sessionId, customerName, seatIds, pricingStrategy, addOns, paymentStrategy) BookingConfirmation
+        +previewPrice(showtimeId, seatIds, pricingStrategy, addOnKeys) PriceQuote
+        +confirmBooking(showtimeId, sessionId, customerName, seatIds, pricingStrategy, addOnKeys, paymentStrategy) BookingConfirmation
         +cancelBooking(bookingId) BookingConfirmation
         +joinWaitlist(showtimeId, sessionId) boolean
     }
@@ -82,8 +81,10 @@ classDiagram
         -int durationMinutes
         -String ageRating
         -double basePrice
-        +getGenre() MovieGenre*
-        +getGenreSurcharge() double*
+        -double genreSurcharge
+        +getGenre() MovieGenre
+        +getGenreSurcharge() double
+        +getPriceWithSurcharge() double
     }
     class ActionMovie
     class ComedyMovie
@@ -106,11 +107,11 @@ classDiagram
         -String id
         -String name
         -String location
-        +getTheaterType() TheaterType*
-        +getPriceMultiplier() double*
-        +getRowCount() int*
-        +getSeatsPerRow() int*
-        +getScreenSpec() String*
+        +getTheaterType() TheaterType
+        +getPriceMultiplier() double
+        +getRowCount() int
+        +getSeatsPerRow() int
+        +getScreenSpec() String
     }
     class StandardHall
     class IMAXHall
@@ -129,7 +130,7 @@ classDiagram
 
 ### Runtime Walkthrough
 1. Admin submits a form: Genre = `SCI_FI`, Title = *"Orbital Horizon"*.
-2. `Catalog` calls `MovieFactory.createMovie(MovieGenre.SCI_FI, ...)` and receives a configured `SciFiMovie` without knowing its concrete class.
+2. `MovieApiHandler` calls `MovieFactory.createMovie(MovieGenre.SCI_FI, ...)` and receives a configured `SciFiMovie` without knowing its concrete class.
 3. Admin schedules it in a new `IMAX` hall -> `TheaterFactory.createTheater(TheaterType.IMAX, ...)` constructs an `IMAXHall` with its screen spec and a 10x14 seat layout.
 
 ---
@@ -157,7 +158,7 @@ classDiagram
         +release(sessionId) void
         +confirmBooking(sessionId) void
         +cancelBooking() void
-        +setState(state) void
+        +changeState(newState, reason) void
     }
     class SeatState {
         <<interface>>
@@ -179,7 +180,7 @@ classDiagram
 
 ### Runtime Walkthrough
 1. User A clicks seat `C5` (`AvailableState`). `AvailableState.hold()` locks `C5` to Session A for 300 seconds and switches `C5` to `HeldState`.
-2. User B tries to click `C5`. `HeldState.hold()` checks expiration, sees Session A's lock is still active, and throws a clear conflict error.
+2. User B tries to click `C5`. `Seat` first clears a hold that ran out. Session A's hold is still active, so `HeldState.hold()` throws a clear conflict error.
 3. User A completes checkout -> `HeldState.confirmBooking()` transitions `C5` to `BookedState`.
 
 ---
@@ -190,8 +191,8 @@ classDiagram
 Cinema ticket pricing changes constantly (matinee discounts, weekend surge, student IDs, loyalty tiers), and customers choose between multiple payment methods. Strategy lets `TicketBookingSystem` swap pricing or payment algorithms dynamically without modifying booking core code (Open/Closed Principle).
 
 ### Key Classes (`com.cineverse.pattern.strategy`)
-- **Pricing**: `PricingStrategy` interface + `StandardPricingStrategy`, `MatineePricingStrategy`, `WeekendSurgePricingStrategy`, `StudentDiscountStrategy`, `LoyaltyPricingStrategy`.
-- **Payment**: `PaymentStrategy` interface + `CreditCardPayment`, `MobileWalletPayment`, `GiftCardPayment`.
+- **Pricing**: `PricingStrategy` interface, `AbstractPricingStrategy` (shared checks, rounding and tracing) + `StandardPricingStrategy`, `MatineePricingStrategy`, `WeekendSurgePricingStrategy`, `StudentDiscountStrategy`, `LoyaltyPricingStrategy`.
+- **Payment**: `PaymentStrategy` interface, `AbstractPaymentStrategy` (shared checks, masking and receipts) + `CreditCardPayment`, `MobileWalletPayment`, `GiftCardPayment`.
 
 ### Class Diagram
 
@@ -203,34 +204,44 @@ classDiagram
         +getDescription() String
         +calculateSeatPrice(baseMoviePrice, hallMultiplier, seatTier) double
     }
+    class AbstractPricingStrategy {
+        <<abstract>>
+        #applyRule(regularPrice) double*
+    }
     class StandardPricingStrategy
     class MatineePricingStrategy
     class WeekendSurgePricingStrategy
     class StudentDiscountStrategy
     class LoyaltyPricingStrategy
 
-    PricingStrategy <|.. StandardPricingStrategy
-    PricingStrategy <|.. MatineePricingStrategy
-    PricingStrategy <|.. WeekendSurgePricingStrategy
-    PricingStrategy <|.. StudentDiscountStrategy
-    PricingStrategy <|.. LoyaltyPricingStrategy
+    PricingStrategy <|.. AbstractPricingStrategy
+    AbstractPricingStrategy <|-- StandardPricingStrategy
+    AbstractPricingStrategy <|-- MatineePricingStrategy
+    AbstractPricingStrategy <|-- WeekendSurgePricingStrategy
+    AbstractPricingStrategy <|-- StudentDiscountStrategy
+    AbstractPricingStrategy <|-- LoyaltyPricingStrategy
 
     class PaymentStrategy {
         <<interface>>
         +getMethodName() String
         +pay(amount, customerName) PaymentReceipt
     }
+    class AbstractPaymentStrategy {
+        <<abstract>>
+        #charge(amount) void
+    }
     class CreditCardPayment
     class MobileWalletPayment
     class GiftCardPayment
 
-    PaymentStrategy <|.. CreditCardPayment
-    PaymentStrategy <|.. MobileWalletPayment
-    PaymentStrategy <|.. GiftCardPayment
+    PaymentStrategy <|.. AbstractPaymentStrategy
+    AbstractPaymentStrategy <|-- CreditCardPayment
+    AbstractPaymentStrategy <|-- MobileWalletPayment
+    AbstractPaymentStrategy <|-- GiftCardPayment
 ```
 
 ### Runtime Walkthrough
-1. User toggles "Student Discount" in the UI checkout bar -> backend injects `StudentDiscountStrategy` and recalculates ticket prices instantly.
+1. User chooses the student price in the order panel -> `PricingService` uses `StudentDiscountStrategy` and the server returns the new price.
 2. User picks "Mobile Wallet" -> `MobileWalletPayment.pay(total, userName)` validates the customer and amount and returns an immutable `PaymentReceipt`.
 
 ---
@@ -245,6 +256,7 @@ A customer can combine any ticket with Popcorn, 3D, VIP, Premium Seat, and Snack
 - `BaseMovieTicket` (concrete component)
 - `TicketDecorator` (abstract base decorator)
 - `PopcornAddon`, `ThreeDAddon`, `VipAddon`, `PremiumSeatAddon`, `SnackAddon`
+- `AddOn` (enum that maps each REST API key to its decorator) and `GroupTicket` (all tickets of one order as a single component)
 
 ### Class Diagram
 
@@ -339,7 +351,7 @@ classDiagram
 ### Runtime Walkthrough
 1. User A cancels a paid booking.
 2. Seats transition from `BookedState` back to `AvailableState`.
-3. `TicketBookingSystem` calls `eventManager.notifyObservers(new BookingEvent(BOOKING_CANCELLED, ...))`.
+3. `TicketBookingSystem` calls `eventManager.notifyObservers(BookingEvent.of(BOOKING_CANCELLED, ...))`.
 4. `LiveSeatBroadcastObserver` pushes an SSE event to open browsers; `WaitlistNotificationObserver` alerts queued users; `AnalyticsAuditObserver` updates cancellation metrics.
 
 ---
@@ -378,7 +390,9 @@ classDiagram
         -String paymentMethod
         -BookingStatus status
         +getTotalPrice() double
-        +withStatus(status) Booking
+        +confirm() Booking
+        +cancel() Booking
+        +withTicket(newTicket) Booking
     }
 
     BookingBuilder ..> Booking : builds & validates

@@ -32,7 +32,9 @@ class CatalogApiTest {
     void startServer() throws IOException {
         Catalog catalog = SeedDataLoader.load(LocalDate.of(2026, 12, 8));
         server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
-        CatalogApi.register(server, catalog);
+        MovieApiHandler.register(server, catalog);
+        TheaterApiHandler.register(server, catalog);
+        ShowtimeApiHandler.register(server, catalog);
         server.start();
         baseUrl = "http://127.0.0.1:" + server.getAddress().getPort();
         client = HttpClient.newHttpClient();

@@ -1,6 +1,7 @@
 package com.cineverse.model;
 
-import java.time.Instant;
+import com.cineverse.util.Validate;
+
 import java.util.Objects;
 
 /**
@@ -10,7 +11,6 @@ public class UserSession {
 
     private final String sessionId;
     private final User user;
-    private final Instant createdAt;
     private volatile UserPreferences preferences;
 
     /**
@@ -20,12 +20,8 @@ public class UserSession {
      * @param user      session owner, must not be null
      */
     public UserSession(String sessionId, User user) {
-        if (sessionId == null || sessionId.isBlank()) {
-            throw new IllegalArgumentException("Session id is required");
-        }
-        this.sessionId = sessionId.trim();
+        this.sessionId = Validate.requireText(sessionId, "Session ID");
         this.user = Objects.requireNonNull(user, "User is required");
-        this.createdAt = Instant.now();
         this.preferences = UserPreferences.none();
     }
 
@@ -45,15 +41,6 @@ public class UserSession {
      */
     public User getUser() {
         return user;
-    }
-
-    /**
-     * Returns the UTC instant when this session was created.
-     *
-     * @return creation timestamp
-     */
-    public Instant getCreatedAt() {
-        return createdAt;
     }
 
     /**

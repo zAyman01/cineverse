@@ -1,85 +1,71 @@
 package com.cineverse.api;
 
 import com.cineverse.catalog.Catalog;
-import com.cineverse.catalog.ShowtimeSlot;
-import com.cineverse.catalog.ShowtimeView;
+import com.cineverse.model.Showtime;
+import com.cineverse.util.JsonUtil;
 import com.google.gson.JsonObject;
 import com.sun.net.httpserver.HttpExchange;
-import com.sun.net.httpserver.HttpHandler;
+import com.sun.net.httpserver.HttpServer;
 
 import java.io.IOException;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.NoSuchElementException;
 
 /**
- * Serves the showtime schedule at {@code /api/showtimes}.
+ * Showtime endpoints.
  *
- * <p>{@code GET} lists the schedule with the movie and hall details resolved and accepts an
- * optional {@code movieId} and {@code theaterId} filter; {@code POST} schedules a screening in a
- * registered hall.
+ * <ul>
+ *   <li>{@code GET /api/showtimes?movieId=&theaterId=} lists showtimes, optionally by movie and hall</li>
+ *   <li>{@code POST /api/showtimes} schedules a movie in a hall</li>
+ * </ul>
  */
-public class ShowtimeApiHandler implements HttpHandler {
+public final class ShowtimeApiHandler {
 
     private final Catalog catalog;
 
-    /**
-     * Creates the handler for a catalog.
-     *
-     * @param catalog catalog the endpoint reads from and writes to
-     */
-    public ShowtimeApiHandler(Catalog catalog) {
+    private ShowtimeApiHandler(Catalog catalog) {
         this.catalog = catalog;
     }
 
     /**
-     * Dispatches a request to the list or schedule operation.
+     * Adds the endpoints to a server.
      *
-     * @param exchange current request
-     * @throws IOException if the response cannot be written
+     * @param server  server to extend
+     * @param catalog catalog to read and change
      */
-    @Override
-    public void handle(HttpExchange exchange) throws IOException {
-        try {
-            String method = exchange.getRequestMethod();
-            if ("GET".equalsIgnoreCase(method)) {
-                listShowtimes(exchange);
-            } else if ("POST".equalsIgnoreCase(method)) {
-                scheduleShowtime(exchange);
-            } else {
-                exchange.getResponseHeaders().set("Allow", "GET, POST");
-                ApiSupport.sendError(exchange, 405, "Method not allowed: " + method);
-            }
-        } catch (NoSuchElementException ex) {
-            ApiSupport.sendError(exchange, 404, ex.getMessage());
-        } catch (IllegalArgumentException ex) {
-            ApiSupport.sendError(exchange, 400, ex.getMessage());
-        } catch (RuntimeException ex) {
-            ApiSupport.sendError(exchange, 500, "Unexpected error: " + ex.getMessage());
+    public static void register(HttpServer server, Catalog catalog) {
+        ShowtimeApiHandler handler = new ShowtimeApiHandler(catalog);
+        server.createContext("/api/showtimes", ApiSupport.endpoint(handler::handle));
+    }
+
+    private void handle(HttpExchange exchange) throws IOException {
+        switch (exchange.getRequestMethod()) {
+            case "GET" -> listShowtimes(exchange);
+            case "POST" -> scheduleShowtime(exchange);
+            default -> throw new ApiSupport.MethodNotAllowedException("GET, POST", exchange);
         }
     }
 
     private void listShowtimes(HttpExchange exchange) throws IOException {
-        List<ShowtimeView> showtimes = catalog.listShowtimes(
-                ApiSupport.queryParam(exchange, "movieId"),
-                ApiSupport.queryParam(exchange, "theaterId"));
+        String movieId = ApiSupport.queryParam(exchange, "movieId");
+        String theaterId = ApiSupport.queryParam(exchange, "theaterId");
+        List<ShowtimeResponse> showtimes = catalog.listShowtimes(movieId, theaterId).stream()
+                .map(ShowtimeResponse::of)
+                .toList();
 
-        Map<String, Object> payload = new LinkedHashMap<>();
-        payload.put("count", showtimes.size());
-        payload.put("showtimes", showtimes);
-        ApiSupport.sendJson(exchange, 200, payload);
+        Map<String, Object> response = new LinkedHashMap<>();
+        response.put("count", showtimes.size());
+        response.put("showtimes", showtimes);
+        ApiSupport.sendJson(exchange, 200, response);
     }
 
     private void scheduleShowtime(HttpExchange exchange) throws IOException {
-        JsonObject body = ApiSupport.parseObject(ApiSupport.readBody(exchange));
-        String movieId = ApiSupport.requiredString(body, "movieId");
-        String theaterId = ApiSupport.requiredString(body, "theaterId");
-        String startsAt = ApiSupport.requiredString(body, "startsAt");
-
-        ShowtimeSlot slot = catalog.scheduleShowtime(movieId, theaterId, startsAt);
-        ShowtimeView view = catalog.findShowtime(slot.id())
-                .orElseThrow(() -> new NoSuchElementException("Unknown showtime: " + slot.id()));
-        ApiSupport.sendJson(exchange, 201, view);
+        JsonObject body = ApiSupport.readJson(exchange);
+        Showtime showtime = catalog.scheduleShowtime(
+                JsonUtil.requiredString(body, "movieId"),
+                JsonUtil.requiredString(body, "theaterId"),
+                JsonUtil.requiredString(body, "startsAt"));
+        ApiSupport.sendJson(exchange, 201, ShowtimeResponse.of(showtime));
     }
 }

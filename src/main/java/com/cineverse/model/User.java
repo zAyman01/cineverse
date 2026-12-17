@@ -1,5 +1,7 @@
 package com.cineverse.model;
 
+import com.cineverse.util.Validate;
+
 /**
  * A CineVerse customer identified by display name.
  *
@@ -13,9 +15,6 @@ public record User(String name) {
      * @throws IllegalArgumentException if {@code name} is blank
      */
     public User {
-        if (name == null || name.isBlank()) {
-            throw new IllegalArgumentException("User name is required");
-        }
-        name = name.trim();
+        name = Validate.requireText(name, "User name");
     }
 }

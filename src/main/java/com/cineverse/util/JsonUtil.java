@@ -2,8 +2,6 @@ package com.cineverse.util;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
-import com.google.gson.JsonArray;
-import com.google.gson.JsonDeserializer;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
@@ -16,82 +14,59 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Centralized JSON configuration and strict request-parsing helpers backed by Gson.
+ * Writes JSON and reads fields from a JSON request body. Every reader throws
+ * {@link IllegalArgumentException} with a clear message when a field is missing or has the wrong type.
  */
 public final class JsonUtil {
 
+    /** Writes {@code null} fields too, so the web page always receives the same fields. */
     private static final Gson GSON = new GsonBuilder()
             .setPrettyPrinting()
-            .registerTypeAdapter(Instant.class,
-                    (JsonSerializer<Instant>) (src, typeOfSrc, context) ->
-                            src == null ? null : new JsonPrimitive(src.toString()))
-            .registerTypeAdapter(Instant.class,
-                    (JsonDeserializer<Instant>) (json, typeOfT, context) ->
-                            Instant.parse(json.getAsString()))
-            .registerTypeAdapter(LocalDateTime.class,
-                    (JsonSerializer<LocalDateTime>) (src, typeOfSrc, context) ->
-                            src == null ? null : new JsonPrimitive(src.toString()))
-            .registerTypeAdapter(LocalDateTime.class,
-                    (JsonDeserializer<LocalDateTime>) (json, typeOfT, context) ->
-                            LocalDateTime.parse(json.getAsString()))
+            .serializeNulls()
+            .registerTypeAdapter(Instant.class, textSerializer())
+            .registerTypeAdapter(LocalDateTime.class, textSerializer())
             .create();
 
     private JsonUtil() {
     }
 
-    /**
-     * Returns the shared {@link Gson} instance configured with ISO-8601 date/time adapters.
-     *
-     * @return shared Gson instance
-     */
-    public static Gson getGson() {
-        return GSON;
+    /** Writes dates as ISO text, for example {@code "2026-12-08T19:30"}. */
+    private static JsonSerializer<Object> textSerializer() {
+        return (value, type, context) -> new JsonPrimitive(value.toString());
     }
 
     /**
-     * Serializes an object to pretty-printed JSON.
+     * Converts an object to indented JSON.
      *
-     * @param value object to serialize
-     * @return JSON text
+     * @param value object to convert
+     * @return JSON text with several lines
      */
     public static String toJson(Object value) {
         return GSON.toJson(value);
     }
 
     /**
-     * Deserializes JSON text into the requested target type.
+     * Converts an object to JSON on a single line, as required by server-sent events.
      *
-     * @param json JSON string, must not be blank
-     * @param type target class
-     * @param <T>  target type
-     * @return deserialized instance
-     * @throws IllegalArgumentException if the JSON cannot be parsed
+     * @param value object to convert
+     * @return JSON text without line breaks
      */
-    public static <T> T fromJson(String json, Class<T> type) {
-        if (json == null || json.isBlank()) {
-            throw new IllegalArgumentException("JSON payload is required");
-        }
-        try {
-            return GSON.fromJson(json, type);
-        } catch (RuntimeException ex) {
-            throw new IllegalArgumentException("Invalid JSON payload: " + ex.getMessage(), ex);
-        }
+    public static String toSingleLineJson(Object value) {
+        return GSON.toJsonTree(value).toString();
     }
 
     /**
-     * Parses a raw JSON payload into a {@link JsonObject}.
+     * Reads a JSON object.
      *
-     * @param body raw JSON string
-     * @return parsed JSON object
-     * @throws IllegalArgumentException if the payload is blank, malformed, or not a JSON object
+     * @param json JSON text
+     * @return the object
+     * @throws IllegalArgumentException if the text is blank, malformed or not an object
      */
-    public static JsonObject parseObject(String body) {
-        if (body == null || body.isBlank()) {
-            throw new IllegalArgumentException("Request body is required");
-        }
+    public static JsonObject parseObject(String json) {
+        Validate.requireText(json, "Request body");
         JsonElement parsed;
         try {
-            parsed = JsonParser.parseString(body);
+            parsed = JsonParser.parseString(json);
         } catch (RuntimeException ex) {
             throw new IllegalArgumentException("Request body must be valid JSON");
         }
@@ -102,129 +77,118 @@ public final class JsonUtil {
     }
 
     /**
-     * Reads a required non-blank string field from a JSON object.
+     * Reads a text field.
      *
      * @param body  JSON object
      * @param field field name
-     * @return trimmed string value
-     * @throws IllegalArgumentException if missing, non-string, or blank
+     * @return trimmed text
+     * @throws IllegalArgumentException if the field is missing, blank or not a text
      */
     public static String requiredString(JsonObject body, String field) {
-        String value = optionalString(body, field);
-        if (value == null) {
-            throw new IllegalArgumentException("Field '" + field + "' is required");
-        }
-        return value;
+        return Validate.requireText(optionalString(body, field), "Field '" + field + "'");
     }
 
     /**
-     * Reads an optional string field from a JSON object.
+     * Reads a text field that may be missing.
      *
      * @param body  JSON object
      * @param field field name
-     * @return trimmed value, or {@code null} if absent, null, or blank
-     * @throws IllegalArgumentException if present and not a JSON string
+     * @return trimmed text, or {@code null} if the field is missing or blank
+     * @throws IllegalArgumentException if the field is not a text
      */
     public static String optionalString(JsonObject body, String field) {
-        JsonElement element = body.get(field);
-        if (element == null || element.isJsonNull()) {
+        if (isMissing(body, field)) {
             return null;
         }
-        if (!element.isJsonPrimitive() || !element.getAsJsonPrimitive().isString()) {
+        if (!isString(body.get(field))) {
             throw new IllegalArgumentException("Field '" + field + "' must be a string");
         }
-        String value = element.getAsString().trim();
+        String value = body.get(field).getAsString().trim();
         return value.isEmpty() ? null : value;
     }
 
     /**
-     * Reads a required finite double field from a JSON object.
+     * Reads a number field.
      *
      * @param body  JSON object
      * @param field field name
-     * @return finite double value
-     * @throws IllegalArgumentException if missing, non-numeric, or non-finite
+     * @return finite number
+     * @throws IllegalArgumentException if the field is missing or not a finite number
      */
     public static double requiredDouble(JsonObject body, String field) {
-        JsonElement element = body.get(field);
-        if (element == null || element.isJsonNull()) {
+        if (isMissing(body, field)) {
             throw new IllegalArgumentException("Field '" + field + "' is required");
         }
-        if (!element.isJsonPrimitive() || !element.getAsJsonPrimitive().isNumber()) {
-            throw new IllegalArgumentException("Field '" + field + "' must be a number");
-        }
-        double value = element.getAsDouble();
-        if (!Double.isFinite(value)) {
+        JsonElement element = body.get(field);
+        boolean isNumber = element.isJsonPrimitive() && element.getAsJsonPrimitive().isNumber();
+        if (!isNumber || !Double.isFinite(element.getAsDouble())) {
             throw new IllegalArgumentException("Field '" + field + "' must be a finite number");
         }
-        return value;
+        return element.getAsDouble();
     }
 
     /**
-     * Reads a required whole integer field from a JSON object.
+     * Reads a whole number field.
      *
      * @param body  JSON object
      * @param field field name
-     * @return integer value
-     * @throws IllegalArgumentException if missing or not an integer within {@code int} bounds
+     * @return whole number
+     * @throws IllegalArgumentException if the field is missing or not a whole number
      */
     public static int requiredInt(JsonObject body, String field) {
         double value = requiredDouble(body, field);
-        if (value != Math.rint(value) || value < Integer.MIN_VALUE || value > Integer.MAX_VALUE) {
+        if (value != (int) value) {
             throw new IllegalArgumentException("Field '" + field + "' must be a whole number");
         }
         return (int) value;
     }
 
     /**
-     * Reads an optional integer field from a JSON object, returning {@code defaultValue} when
-     * absent or null.
-     *
-     * @param body         JSON object
-     * @param field        field name
-     * @param defaultValue fallback when absent
-     * @return parsed integer or {@code defaultValue}
-     * @throws IllegalArgumentException if present and not an integer
-     */
-    public static int optionalInt(JsonObject body, String field, int defaultValue) {
-        JsonElement element = body.get(field);
-        if (element == null || element.isJsonNull()) {
-            return defaultValue;
-        }
-        return requiredInt(body, field);
-    }
-
-    /**
-     * Reads a required non-empty array of non-blank strings from a JSON object.
+     * Reads a list of texts.
      *
      * @param body  JSON object
      * @param field field name
-     * @return immutable list of trimmed non-blank strings
-     * @throws IllegalArgumentException if missing, not an array, empty, or containing non-strings
+     * @return trimmed texts
+     * @throws IllegalArgumentException if the field is missing, empty or contains anything but texts
      */
     public static List<String> requiredStringList(JsonObject body, String field) {
-        JsonElement element = body.get(field);
-        if (element == null || element.isJsonNull()) {
-            throw new IllegalArgumentException("Field '" + field + "' is required");
+        List<String> values = optionalStringList(body, field);
+        if (values.isEmpty()) {
+            throw new IllegalArgumentException("Field '" + field + "' must contain at least one value");
         }
-        if (!element.isJsonArray()) {
+        return values;
+    }
+
+    /**
+     * Reads a list of texts that may be missing.
+     *
+     * @param body  JSON object
+     * @param field field name
+     * @return trimmed texts, or an empty list if the field is missing
+     * @throws IllegalArgumentException if the field contains anything but non-blank texts
+     */
+    public static List<String> optionalStringList(JsonObject body, String field) {
+        if (isMissing(body, field)) {
+            return List.of();
+        }
+        if (!body.get(field).isJsonArray()) {
             throw new IllegalArgumentException("Field '" + field + "' must be an array of strings");
         }
-        JsonArray array = element.getAsJsonArray();
-        if (array.isEmpty()) {
-            throw new IllegalArgumentException("Field '" + field + "' must not be empty");
-        }
-        List<String> values = new ArrayList<>(array.size());
-        for (JsonElement item : array) {
-            if (item == null || !item.isJsonPrimitive() || !item.getAsJsonPrimitive().isString()) {
-                throw new IllegalArgumentException("Field '" + field + "' must contain only strings");
+        List<String> values = new ArrayList<>();
+        for (JsonElement item : body.getAsJsonArray(field)) {
+            if (!isString(item) || item.getAsString().isBlank()) {
+                throw new IllegalArgumentException("Field '" + field + "' must contain only non-blank strings");
             }
-            String trimmed = item.getAsString().trim();
-            if (trimmed.isEmpty()) {
-                throw new IllegalArgumentException("Field '" + field + "' must not contain blank values");
-            }
-            values.add(trimmed);
+            values.add(item.getAsString().trim());
         }
         return List.copyOf(values);
+    }
+
+    private static boolean isMissing(JsonObject body, String field) {
+        return !body.has(field) || body.get(field).isJsonNull();
+    }
+
+    private static boolean isString(JsonElement element) {
+        return element.isJsonPrimitive() && element.getAsJsonPrimitive().isString();
     }
 }
