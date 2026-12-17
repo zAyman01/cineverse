@@ -1,6 +1,7 @@
 package com.cineverse.server;
 
 import com.cineverse.api.CatalogApi;
+import com.cineverse.api.PricingApiHandler;
 import com.cineverse.catalog.Catalog;
 import com.cineverse.service.TicketBookingSystem;
 import com.google.gson.Gson;
@@ -103,6 +104,7 @@ public class CineVerseServer {
         server.createContext("/api/health", this::handleHealth);
         CatalogApi.register(server, bookingSystem.getCatalog());
         SeatApiHandler.register(server, bookingSystem);
+        PricingApiHandler.register(server, bookingSystem);
         BookingHttpHandler.register(server, bookingApi);
         SessionApiHandler.register(server);
         LiveApiHandler.register(server, bookingSystem);
