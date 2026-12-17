@@ -100,7 +100,7 @@ public class CineVerseServer {
         // REST API routes
         server.createContext("/api/health", this::handleHealth);
         CatalogApi.register(server, catalog);
-        PricingApiHandler.register(server);
+        PricingApiHandler.register(server, catalog);
         BookingHttpHandler.register(server, bookingApi);
 
         // Static Web UI route (serves index.html and assets from classpath /web)
