@@ -49,7 +49,8 @@ class SessionManagerTest {
             manager.removeSession(id);
         }
         createdSessionIds.clear();
-        manager.setShowtimeSource(List::of);
+        // Give back the live showtimes, because other test classes share this singleton.
+        manager.setShowtimeSource(TicketBookingSystem.getInstance()::getShowtimes);
     }
 
     @Test
