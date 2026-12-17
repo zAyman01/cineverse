@@ -1,8 +1,10 @@
 
 package com.cineverse.api;
 
+import com.cineverse.catalog.Catalog;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
+
 
 import java.io.IOException;
 import java.io.OutputStream;
@@ -13,7 +15,7 @@ public class PricingApiHandler {
     private PricingApiHandler() {
     }
 
-    public static void register(HttpServer server) {
+    public static void register(HttpServer server, Catalog catalog) {
 
         server.createContext("/api/pricing-strategies", exchange -> {
             if (!"GET".equalsIgnoreCase(exchange.getRequestMethod())) {
