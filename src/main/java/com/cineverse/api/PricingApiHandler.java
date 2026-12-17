@@ -221,7 +221,7 @@ public class PricingApiHandler {
             return new MatineePricingStrategy(0.20);
 
         case "weekend-surge":
-            return new WeekendSurgePricingStrategy();
+            دreturn new WeekendSurgePricingStrategy(0.20);
 
         case "student-discount":
             return new StudentDiscountStrategy(0.15);
