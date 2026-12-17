@@ -1,6 +1,9 @@
+
 package com.cineverse.api;
 
+import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
+
 import java.io.IOException;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
@@ -11,6 +14,7 @@ public class PricingApiHandler {
     }
 
     public static void register(HttpServer server) {
+
         server.createContext("/api/pricing-strategies", exchange -> {
             if (!"GET".equalsIgnoreCase(exchange.getRequestMethod())) {
                 sendResponse(exchange, 405,
@@ -18,7 +22,14 @@ public class PricingApiHandler {
                 return;
             }
 
-            sendResponse(exchange, 200, "[]");
+            sendResponse(exchange, 200,
+                    "["
+                    + "{\"key\":\"standard\",\"name\":\"Standard Pricing\"},"
+                    + "{\"key\":\"matinee\",\"name\":\"Matinee Pricing\"},"
+                    + "{\"key\":\"weekend-surge\",\"name\":\"Weekend Surge\"},"
+                    + "{\"key\":\"student-discount\",\"name\":\"Student Discount\"},"
+                    + "{\"key\":\"loyalty\",\"name\":\"Loyalty Pricing\"}"
+                    + "]");
         });
 
         server.createContext("/api/payment-methods", exchange -> {
@@ -28,12 +39,17 @@ public class PricingApiHandler {
                 return;
             }
 
-            sendResponse(exchange, 200, "[]");
+            sendResponse(exchange, 200,
+                    "["
+                    + "{\"key\":\"CreditCard\",\"name\":\"Credit Card\"},"
+                    + "{\"key\":\"MobileWallet\",\"name\":\"Mobile Wallet\"},"
+                    + "{\"key\":\"GiftCard\",\"name\":\"Gift Card\"}"
+                    + "]");
         });
     }
 
     private static void sendResponse(
-            com.sun.net.httpserver.HttpExchange exchange,
+            HttpExchange exchange,
             int statusCode,
             String response
     ) throws IOException {
@@ -45,6 +61,8 @@ public class PricingApiHandler {
                 "application/json; charset=UTF-8"
         );
 
+        exchange.getResponseHeaders().set("Cache-Control", "no-store");
+
         exchange.sendResponseHeaders(statusCode, data.length);
 
         try (OutputStream output = exchange.getResponseBody()) {
@@ -52,3 +70,4 @@ public class PricingApiHandler {
         }
     }
 }
+
