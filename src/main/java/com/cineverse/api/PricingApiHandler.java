@@ -227,7 +227,7 @@ public class PricingApiHandler {
             return new StudentDiscountStrategy();
 
         case "loyalty":
-            return new LoyaltyPricingStrategy();
+            return new LoyaltyPricingStrategy(0.10);
 
         default:
             throw new IllegalArgumentException(
