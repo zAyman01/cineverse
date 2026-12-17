@@ -98,7 +98,7 @@ public class BookingHttpHandler implements HttpHandler {
     private void handleCollection(HttpExchange exchange, String method) throws IOException {
         if ("GET".equalsIgnoreCase(method)) {
             List<BookingResponse> bookings = bookingApi.getAllBookings().stream()
-                    .map(BookingResponse::new)
+                    .map(this::toResponse)
                     .toList();
             Map<String, Object> payload = new LinkedHashMap<>();
             payload.put("count", bookings.size());
@@ -121,7 +121,7 @@ public class BookingHttpHandler implements HttpHandler {
                     basePrice,
                     paymentMethod
             );
-            sendJson(exchange, 201, new BookingResponse(created));
+            sendJson(exchange, 201, toResponse(created));
             return;
         }
         methodNotAllowed(exchange, "GET, POST", method);
@@ -149,7 +149,7 @@ public class BookingHttpHandler implements HttpHandler {
             if (booking == null) {
                 throw new NoSuchElementException("Booking not found: " + bookingId);
             }
-            sendJson(exchange, 200, new BookingResponse(booking));
+            sendJson(exchange, 200, toResponse(booking));
             return;
         }
 
@@ -161,7 +161,7 @@ public class BookingHttpHandler implements HttpHandler {
                         methodNotAllowed(exchange, "POST", method);
                         return;
                     }
-                    sendJson(exchange, 200, new BookingResponse(bookingApi.confirmBooking(bookingId)));
+                    sendJson(exchange, 200, toResponse(bookingApi.confirmBooking(bookingId)));
                     return;
                 }
                 case "cancel" -> {
@@ -169,7 +169,7 @@ public class BookingHttpHandler implements HttpHandler {
                         methodNotAllowed(exchange, "POST", method);
                         return;
                     }
-                    sendJson(exchange, 200, new BookingResponse(bookingApi.cancelBooking(bookingId)));
+                    sendJson(exchange, 200, toResponse(bookingApi.cancelBooking(bookingId)));
                     return;
                 }
                 case "ticket" -> {
@@ -231,12 +231,16 @@ public class BookingHttpHandler implements HttpHandler {
                 }
             };
             if (updated != null) {
-                sendJson(exchange, 200, new BookingResponse(updated));
+                sendJson(exchange, 200, toResponse(updated));
             }
             return;
         }
 
         sendError(exchange, 404, "Endpoint not found");
+    }
+
+    private BookingResponse toResponse(Booking booking) {
+        return new BookingResponse(booking, bookingApi.isPaid(booking.getBookingId()));
     }
 
     private void methodNotAllowed(HttpExchange exchange, String allow, String method) throws IOException {

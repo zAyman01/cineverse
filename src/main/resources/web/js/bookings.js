@@ -129,7 +129,7 @@ function renderBookings(bookings) {
       btn.type = "button";
       btn.className = "btn btn-small";
       btn.textContent = addon.label;
-      btn.disabled = isCancelled;
+      btn.disabled = isCancelled || booking.paid;
       btn.addEventListener("click", () => applyAddon(booking.bookingId, addon.key));
       actions.append(btn);
     }

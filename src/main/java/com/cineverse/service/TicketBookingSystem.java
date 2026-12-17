@@ -30,6 +30,7 @@ import com.cineverse.util.SeedDataLoader;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -344,6 +345,17 @@ public class TicketBookingSystem {
      */
     public Optional<BookingConfirmation> findBooking(String bookingId) {
         return bookingId == null ? Optional.empty() : Optional.ofNullable(bookings.get(bookingId.trim()));
+    }
+
+    /**
+     * Returns every booking made through this system, oldest payment first.
+     *
+     * @return immutable list of bookings, including cancelled ones
+     */
+    public List<BookingConfirmation> getBookings() {
+        return bookings.values().stream()
+                .sorted(Comparator.comparing(confirmation -> confirmation.receipt().getTimestamp()))
+                .toList();
     }
 
     /**

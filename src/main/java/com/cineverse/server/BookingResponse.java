@@ -13,14 +13,16 @@ public class BookingResponse {
     private final double totalPrice;
     private final String paymentMethod;
     private final String status;
+    private final boolean paid;
 
     /**
      * Creates a response DTO from a domain {@link Booking}.
      *
      * @param booking domain booking, must not be {@code null}
+     * @param paid    whether the booking was paid at checkout
      * @throws IllegalArgumentException if {@code booking} is {@code null}
      */
-    public BookingResponse(Booking booking) {
+    public BookingResponse(Booking booking, boolean paid) {
         if (booking == null) {
             throw new IllegalArgumentException("Booking cannot be null");
         }
@@ -30,6 +32,7 @@ public class BookingResponse {
         this.totalPrice = Math.round(booking.getTotalPrice() * 100.0) / 100.0;
         this.paymentMethod = booking.getPaymentMethod();
         this.status = booking.getStatus().name();
+        this.paid = paid;
     }
 
     /**
@@ -84,5 +87,14 @@ public class BookingResponse {
      */
     public String getStatus() {
         return status;
+    }
+
+    /**
+     * Returns whether the booking was paid at checkout, so it can no longer be changed.
+     *
+     * @return {@code true} for a paid booking
+     */
+    public boolean isPaid() {
+        return paid;
     }
 }
