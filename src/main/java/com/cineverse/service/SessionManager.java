@@ -145,7 +145,7 @@ public class SessionManager {
 
     /**
      * Sets where {@link #getRecommendedShowtimes(String)} reads showtimes from.
-     * Once TicketBookingSystem exists, wire it here (for example from its showtime list).
+     * {@link TicketBookingSystem} sets this to its live showtimes when it is created.
      *
      * @param source supplier of all current showtimes, must not be null
      */

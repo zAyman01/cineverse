@@ -3,7 +3,7 @@ package com.cineverse.server;
 import com.cineverse.api.CatalogApi;
 import com.cineverse.api.PricingApiHandler;
 import com.cineverse.catalog.Catalog;
-import com.cineverse.util.SeedDataLoader;
+import com.cineverse.service.TicketBookingSystem;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.sun.net.httpserver.Headers;
@@ -34,6 +34,9 @@ import java.util.concurrent.Executors;
  */
 public class CineVerseServer {
 
+    /** Current project phase, shown by {@code /api/health} and the startup banner. */
+    public static final String PHASE = "Phase 3 - REST & SSE Backend API";
+
     private static final String WEB_RESOURCE_ROOT = "/web";
 
     private static final Map<String, String> MIME_TYPES = Map.of(
@@ -48,7 +51,7 @@ public class CineVerseServer {
 
     private final int requestedPort;
     private final Gson gson;
-    private final Catalog catalog;
+    private final TicketBookingSystem bookingSystem;
     private final BookingApi bookingApi;
     private HttpServer server;
 
@@ -63,17 +66,17 @@ public class CineVerseServer {
         }
         this.requestedPort = requestedPort;
         this.gson = new GsonBuilder().setPrettyPrinting().create();
-        this.catalog = SeedDataLoader.load();
+        this.bookingSystem = TicketBookingSystem.getInstance();
         this.bookingApi = new BookingApi();
     }
 
     /**
-     * Returns the catalog served by this server instance.
+     * Returns the catalog served by this server, shared with {@link TicketBookingSystem}.
      *
      * @return active catalog registry
      */
     public Catalog getCatalog() {
-        return catalog;
+        return bookingSystem.getCatalog();
     }
 
     /**
@@ -99,9 +102,12 @@ public class CineVerseServer {
 
         // REST API routes
         server.createContext("/api/health", this::handleHealth);
-        CatalogApi.register(server, catalog);
-        PricingApiHandler.register(server, catalog);
+        CatalogApi.register(server, bookingSystem.getCatalog());
+        SeatApiHandler.register(server, bookingSystem);
+        PricingApiHandler.register(server, bookingSystem);
         BookingHttpHandler.register(server, bookingApi);
+        SessionApiHandler.register(server);
+        LiveApiHandler.register(server, bookingSystem);
 
         // Static Web UI route (serves index.html and assets from classpath /web)
         server.createContext("/", this::handleStaticAsset);
@@ -150,7 +156,7 @@ public class CineVerseServer {
         payload.put("status", "OK");
         payload.put("app", "CineVerse");
         payload.put("subtitle", "Smart Movie Ticket Booking & Theater Management System");
-        payload.put("phase", "Phase 0 - Foundation Ready");
+        payload.put("phase", PHASE);
         payload.put("timestamp", Instant.now().toString());
         payload.put("javaVersion", System.getProperty("java.version"));
         payload.put("patternsPlanned", List.of(

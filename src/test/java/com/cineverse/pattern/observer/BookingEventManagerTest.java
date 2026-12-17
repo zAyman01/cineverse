@@ -166,7 +166,8 @@ class BookingEventManagerTest {
     @Test
     void observerActionsRecordPatternTraces() {
         PatternTraceLogger logger = PatternTraceLogger.getInstance();
-        int before = logger.getRecentEntries().size();
+        // Compare sequence numbers: the shared buffer stops growing once it is full.
+        long before = logger.record("Test", "BookingEventManagerTest", "marker").sequence();
 
         BookingEventManager manager = new BookingEventManager();
         AnalyticsAuditObserver analytics = new AnalyticsAuditObserver();
@@ -174,7 +175,7 @@ class BookingEventManagerTest {
         manager.notifyObservers(BookingEvent.of(BookingEventType.BOOKING_CONFIRMED, "show-9", "s9", "booked"));
 
         List<PatternTraceLogger.TraceEntry> entries = logger.getRecentEntries();
-        assertTrue(entries.size() > before);
-        assertTrue(entries.stream().anyMatch(entry -> "Observer".equals(entry.pattern())));
+        assertTrue(entries.stream().anyMatch(
+                entry -> entry.sequence() > before && "Observer".equals(entry.pattern())));
     }
 }
