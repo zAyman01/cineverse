@@ -1,5 +1,10 @@
 package com.cineverse.server;
 
+import com.cineverse.pattern.strategy.CreditCardPayment;
+import com.cineverse.pattern.strategy.StandardPricingStrategy;
+import com.cineverse.service.BookingConfirmation;
+import com.cineverse.service.TicketBookingSystem;
+import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import org.junit.jupiter.api.AfterEach;
@@ -12,6 +17,7 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -65,8 +71,10 @@ class BookingHttpHandlerTest {
         HttpResponse<String> list = get("/api/bookings");
         assertEquals(200, list.statusCode());
         JsonObject listJson = JsonParser.parseString(list.body()).getAsJsonObject();
-        assertEquals(1, listJson.get("count").getAsInt());
-        assertTrue(listJson.getAsJsonArray("bookings").get(0).getAsJsonObject().has("ticketDescription"));
+        // Other tests may leave paid bookings in the shared booking system, so look for this one only.
+        JsonObject listed = findBooking(listJson, bookingId);
+        assertTrue(listed.has("ticketDescription"));
+        assertFalse(listed.get("paid").getAsBoolean());
         assertFalse(list.body().contains("\"wrappedTicket\""));
 
         assertEquals(200, post("/api/bookings/" + bookingId + "/addon/popcorn", "").statusCode());
@@ -99,6 +107,35 @@ class BookingHttpHandlerTest {
     }
 
     @Test
+    @DisplayName("A booking paid at checkout is listed, printable, locked, and frees its seat when cancelled")
+    void paidBookingAppearsInMyBookings() throws Exception {
+        TicketBookingSystem system = TicketBookingSystem.getInstance();
+        String showtimeId = server.getCatalog().scheduleShowtime("MV-001", "TH-01", "2030-04-01T18:00").id();
+        system.holdSeats(showtimeId, "alice", List.of("C1"));
+        BookingConfirmation paid = system.confirmBooking(showtimeId, "alice", "Alice", List.of("C1"),
+                new StandardPricingStrategy(), List.of(), new CreditCardPayment("4111111111111111"));
+        String path = "/api/bookings/" + paid.booking().getBookingId();
+
+        JsonObject listed = findBooking(
+                JsonParser.parseString(get("/api/bookings").body()).getAsJsonObject(),
+                paid.booking().getBookingId());
+        assertEquals("CONFIRMED", listed.get("status").getAsString());
+        assertTrue(listed.get("paid").getAsBoolean());
+        assertEquals(paid.receipt().getAmount(), listed.get("totalPrice").getAsDouble(), 0.001);
+        assertEquals(200, get(path).statusCode());
+        assertTrue(get(path + "/ticket").body().contains("Customer: Alice"));
+
+        assertEquals(409, post(path + "/addon/popcorn", "").statusCode());
+        assertEquals(409, post(path + "/confirm", "").statusCode());
+
+        HttpResponse<String> cancelled = post(path + "/cancel", "");
+        assertEquals(200, cancelled.statusCode());
+        assertTrue(cancelled.body().contains("\"status\": \"CANCELLED\""));
+        assertEquals("AVAILABLE", system.requireShowtime(showtimeId).requireSeat("C1").getStateName());
+        assertEquals(409, post(path + "/cancel", "").statusCode());
+    }
+
+    @Test
     @DisplayName("Invalid payloads, unknown bookings, and unsupported methods return proper HTTP codes")
     void errorHandling() throws Exception {
         assertEquals(400, post("/api/bookings", "{\"customerName\": \"Fatma\"}").statusCode());
@@ -120,6 +157,15 @@ class BookingHttpHandlerTest {
         HttpResponse<String> response = get("/bookings.html");
         assertEquals(200, response.statusCode());
         assertTrue(response.body().contains("My Bookings"));
+    }
+
+    private static JsonObject findBooking(JsonObject list, String bookingId) {
+        for (JsonElement item : list.getAsJsonArray("bookings")) {
+            if (bookingId.equals(item.getAsJsonObject().get("bookingId").getAsString())) {
+                return item.getAsJsonObject();
+            }
+        }
+        throw new AssertionError("Booking not listed: " + bookingId);
     }
 
     private HttpResponse<String> get(String path) throws Exception {

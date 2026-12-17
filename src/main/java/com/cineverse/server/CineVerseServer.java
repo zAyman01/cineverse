@@ -67,7 +67,7 @@ public class CineVerseServer {
         this.requestedPort = requestedPort;
         this.gson = new GsonBuilder().setPrettyPrinting().create();
         this.bookingSystem = TicketBookingSystem.getInstance();
-        this.bookingApi = new BookingApi();
+        this.bookingApi = new BookingApi(bookingSystem);
     }
 
     /**
