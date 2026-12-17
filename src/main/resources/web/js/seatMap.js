@@ -4,7 +4,7 @@
  */
 import { api, formatPrice, sessionId, textElement } from "./api.js";
 
-const TIER_LABELS = {
+export const TIER_LABELS = {
   STANDARD: "Standard",
   VIP_RECLINER: "VIP recliner",
   ACCESSIBLE: "Accessible",
@@ -36,6 +36,11 @@ const selectionListeners = [];
 /** Calls the listener with `{ showtimeId, seatIds }` whenever the seats held by this session change. */
 export function onSelectionChange(listener) {
   selectionListeners.push(listener);
+}
+
+/** Returns the ID of the showtime whose seats are shown, or an empty string before one is loaded. */
+export function selectedShowtimeId() {
+  return showtimeId;
 }
 
 /** Reloads the grid from the server. Only the newest of several overlapping reloads is drawn. */
@@ -142,6 +147,9 @@ function tick() {
   }
   if (held.some((seat) => remainingSeconds(seat) === 0)) {
     showMessage("Your hold expired. Please choose your seats again.");
+  }
+  // The server publishes no event when a hold runs out, so this also covers other customers' holds.
+  if (seats.some((seat) => seat.state === "HELD" && remainingSeconds(seat) === 0)) {
     refreshSeats();
   }
 }
@@ -178,11 +186,14 @@ function showMessage(text) {
   view.message.textContent = text;
 }
 
-function describeShowtime(showtime) {
-  const startsAt = new Date(showtime.startsAt).toLocaleString("en-GB", {
+export function formatStart(startsAt) {
+  return new Date(startsAt).toLocaleString("en-GB", {
     weekday: "short", day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit",
   });
-  return `${showtime.movieTitle} · ${showtime.theaterName} · ${startsAt} · from ${formatPrice(showtime.price)}`;
+}
+
+function describeShowtime(showtime) {
+  return `${showtime.movieTitle} · ${showtime.theaterName} · ${formatStart(showtime.startsAt)} · from ${formatPrice(showtime.price)}`;
 }
 
 async function selectShowtime(id) {

@@ -102,6 +102,8 @@ public class SessionApiHandler {
                 .getRecommendedShowtimes(session.getSessionId())) {
             Map<String, Object> item = new LinkedHashMap<>();
             item.put("id", showtime.getId());
+            item.put("movieTitle", showtime.getMovie().getTitle());
+            item.put("theaterName", showtime.getTheaterHall().getName());
             item.put("startsAt", String.valueOf(showtime.getStartsAt()));
             item.put("genre", showtime.getMovie().getGenre());
             item.put("theaterType", showtime.getTheaterHall().getTheaterType());

@@ -24,7 +24,8 @@
       <a href="/bookings.html">My Bookings</a>
     </nav>
 
-    <div>
+    <div class="topbar-tools">
+      <button class="status-pill" id="inspector-toggle" type="button" aria-expanded="false" aria-controls="inspector">Pattern trace</button>
       <div class="status-pill" id="health-pill" role="status" aria-live="polite">
         <span class="status-dot" id="status-dot"></span>
         <span id="status-text">Checking Java backend...</span>
@@ -33,6 +34,49 @@
   </header>
 
   <main class="container">
+    <section class="section" id="preferences">
+      <div class="section-header">
+        <h2>Recommended for you</h2>
+        <p>Save your preferences and the server ranks the showtimes for this session.</p>
+      </div>
+
+      <div class="recommendations" id="recommendations"></div>
+
+      <details class="checkout-card preferences-panel">
+        <summary>Session and preferences</summary>
+        <div class="checkout-grid">
+          <form id="session-form">
+            <div class="checkout-field">
+              <label for="session-select">Active session in this tab</label>
+              <select id="session-select"></select>
+            </div>
+            <div class="checkout-field">
+              <label for="session-name">New session name</label>
+              <input type="text" id="session-name" maxlength="40" required>
+            </div>
+            <button type="submit" class="secondary-button">Create and switch</button>
+          </form>
+
+          <form id="preferences-form">
+            <fieldset class="addon-list">
+              <legend>Favorite genres</legend>
+              <div class="genre-options" id="genre-options"></div>
+            </fieldset>
+            <div class="checkout-field">
+              <label for="preferred-theater">Preferred hall</label>
+              <select id="preferred-theater" name="preferredTheaterType"><option value="">No preference</option></select>
+            </div>
+            <div class="checkout-field">
+              <label for="preferred-tier">Preferred seat</label>
+              <select id="preferred-tier" name="preferredSeatTier"><option value="">No preference</option></select>
+            </div>
+            <button type="submit" class="secondary-button">Save preferences</button>
+            <p id="preferences-message" role="status" aria-live="polite"></p>
+          </form>
+        </div>
+      </details>
+    </section>
+
     <section class="section" id="seats">
       <div class="section-header">
         <h1>Choose your seats</h1>
@@ -69,6 +113,11 @@
 
         <ul class="hold-list" id="hold-list" aria-label="Seats you are holding"></ul>
         <p class="checkout-error" id="seat-message" role="status" aria-live="polite"></p>
+
+        <div class="waitlist">
+          <button type="button" class="secondary-button" id="join-waitlist">Join waitlist</button>
+          <p id="waitlist-message" role="status" aria-live="polite">No suitable seat? Get an alert when one becomes available.</p>
+        </div>
       </div>
     </section>
 
@@ -168,8 +217,21 @@
     <span>Java 17+ &bull; Maven &bull; IntelliJ &amp; NetBeans Ready</span>
   </footer>
 
+  <aside class="inspector" id="inspector" aria-label="Live pattern trace" hidden>
+    <div class="inspector-head">
+      <h2>Live pattern trace</h2>
+      <button type="button" class="secondary-button" id="inspector-close">Close</button>
+    </div>
+    <div class="analytics-cards" id="analytics-cards"></div>
+    <ol class="trace-list" id="trace-list"></ol>
+  </aside>
+
+  <div class="toasts" id="toasts" role="status" aria-live="polite"></div>
+
   <script type="module" src="/js/app.js"></script>
   <script type="module" src="/js/seatMap.js"></script>
   <script type="module" src="/js/checkoutPricing.js"></script>
+  <script type="module" src="/js/preferences.js"></script>
+  <script type="module" src="/js/patternInspector.js"></script>
 </body>
 </html>

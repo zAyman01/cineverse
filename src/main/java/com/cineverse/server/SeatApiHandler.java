@@ -20,15 +20,16 @@ import java.util.Map;
 import java.util.NoSuchElementException;
 
 /**
- * REST endpoints for the live seat grid and seat holds, backed by {@link TicketBookingSystem}.
+ * REST endpoints for the live seat grid, seat holds and waitlists, backed by {@link TicketBookingSystem}.
  *
  * <ul>
  *   <li>{@code GET /api/showtimes/{id}/seats} returns the seat grid</li>
+ *   <li>{@code POST /api/showtimes/{id}/waitlist} adds a {@code sessionId} to the waitlist</li>
  *   <li>{@code POST /api/seats/hold} holds seats for a session</li>
  *   <li>{@code POST /api/seats/release} releases a session's held seats</li>
  * </ul>
  *
- * <p>Both {@code POST} endpoints take {@code showtimeId}, {@code sessionId} and a {@code seatIds}
+ * <p>The hold and release endpoints take {@code showtimeId}, {@code sessionId} and a {@code seatIds}
  * array. Errors are JSON objects with an {@code error} field: {@code 400} for invalid input,
  * {@code 404} for an unknown showtime, seat or path, and {@code 409} for a seat conflict.
  */
@@ -102,6 +103,10 @@ public class SeatApiHandler implements HttpHandler {
         String[] parts = path.startsWith(SHOWTIMES_PATH)
                 ? path.substring(SHOWTIMES_PATH.length()).split("/", -1)
                 : new String[0];
+        if (parts.length == 2 && "waitlist".equals(parts[1])) {
+            joinWaitlist(exchange, parts[0]);
+            return;
+        }
         if (parts.length != 2 || !"seats".equals(parts[1])) {
             throw new NoSuchElementException("Endpoint not found");
         }
@@ -111,18 +116,34 @@ public class SeatApiHandler implements HttpHandler {
         }
     }
 
+    private void joinWaitlist(HttpExchange exchange, String showtimeId) throws IOException {
+        if (!requireMethod(exchange, "POST")) {
+            return;
+        }
+        boolean added = bookingSystem.joinWaitlist(
+                showtimeId, JsonUtil.requiredString(readBody(exchange), "sessionId"));
+        Map<String, Object> payload = new LinkedHashMap<>();
+        payload.put("showtimeId", showtimeId);
+        payload.put("added", added);
+        payload.put("waiting", bookingSystem.getWaitlist().waitlistSize(showtimeId));
+        sendJson(exchange, 200, payload);
+    }
+
     private void changeSeats(HttpExchange exchange, SeatOperation operation) throws IOException {
         if (!requireMethod(exchange, "POST")) {
             return;
         }
-        JsonObject body;
-        try (InputStream in = exchange.getRequestBody()) {
-            body = JsonUtil.parseObject(new String(in.readAllBytes(), StandardCharsets.UTF_8));
-        }
+        JsonObject body = readBody(exchange);
         String showtimeId = JsonUtil.requiredString(body, "showtimeId");
         String sessionId = JsonUtil.requiredString(body, "sessionId");
         List<String> seatIds = JsonUtil.requiredStringList(body, "seatIds");
         sendSeats(exchange, showtimeId, operation.apply(showtimeId, sessionId, seatIds));
+    }
+
+    private JsonObject readBody(HttpExchange exchange) throws IOException {
+        try (InputStream in = exchange.getRequestBody()) {
+            return JsonUtil.parseObject(new String(in.readAllBytes(), StandardCharsets.UTF_8));
+        }
     }
 
     private boolean requireMethod(HttpExchange exchange, String allowed) throws IOException {
