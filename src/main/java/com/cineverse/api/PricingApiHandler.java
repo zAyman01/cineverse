@@ -9,6 +9,16 @@ import com.cineverse.pattern.strategy.StandardPricingStrategy;
 import com.cineverse.service.PricingService;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
+import com.cineverse.pattern.strategy.CreditCardPayment;
+import com.cineverse.pattern.strategy.MobileWalletPayment;
+import com.cineverse.pattern.strategy.GiftCardPayment;
+
+import com.cineverse.pattern.strategy.MatineePricingStrategy;
+import com.cineverse.pattern.strategy.WeekendSurgePricingStrategy;
+import com.cineverse.pattern.strategy.StudentDiscountStrategy;
+import com.cineverse.pattern.strategy.LoyaltyPricingStrategy;
+
+import com.cineverse.model.PaymentReceipt;
 
 
 import java.io.IOException;
@@ -111,6 +121,71 @@ public class PricingApiHandler {
     } catch (Exception exception) {
         sendResponse(exchange, 400,
                 "{\"message\":\"" + exception.getMessage() + "\"}");
+    }
+});
+
+        server.createContext("/api/payments/pay", exchange -> {
+    if (!"POST".equalsIgnoreCase(exchange.getRequestMethod())) {
+        sendResponse(exchange, 405,
+                "{\"message\":\"Method not allowed\"}");
+        return;
+    }
+
+    try {
+        String body = new String(
+                exchange.getRequestBody().readAllBytes(),
+                StandardCharsets.UTF_8
+        );
+
+        com.google.gson.JsonObject request =
+                com.google.gson.JsonParser.parseString(body).getAsJsonObject();
+
+        String methodKey = request.get("methodKey").getAsString();
+        double amount = request.get("amount").getAsDouble();
+        String customerName = request.get("customerName").getAsString();
+        String paymentReference =
+                request.get("paymentReference").getAsString();
+
+        if (!Double.isFinite(amount) || amount <= 0) {
+            throw new IllegalArgumentException("Invalid payment amount.");
+        }
+
+        if (customerName.isBlank() || paymentReference.isBlank()) {
+            throw new IllegalArgumentException(
+                    "Customer name and payment reference are required."
+            );
+        }
+
+        com.cineverse.pattern.strategy.PaymentStrategy paymentStrategy;
+
+        switch (methodKey) {
+            case "CreditCard":
+                paymentStrategy = new CreditCardPayment(paymentReference);
+                break;
+            case "MobileWallet":
+                paymentStrategy = new MobileWalletPayment(paymentReference);
+                break;
+            case "GiftCard":
+                paymentStrategy = new GiftCardPayment(paymentReference);
+                break;
+            default:
+                throw new IllegalArgumentException(
+                        "Unsupported payment method: " + methodKey
+                );
+        }
+
+        PaymentReceipt receipt =
+                paymentStrategy.pay(amount, customerName);
+
+        String response = new com.google.gson.Gson().toJson(receipt);
+
+        sendResponse(exchange, 200, response);
+
+    } catch (Exception exception) {
+        sendResponse(exchange, 400,
+                new com.google.gson.Gson().toJson(
+                        java.util.Map.of("message", exception.getMessage())
+                ));
     }
 });
     }
