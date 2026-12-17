@@ -189,12 +189,18 @@ public class PricingApiHandler {
 
         sendResponse(exchange, 200, response);
 
-    } catch (Exception exception) {
-        sendResponse(exchange, 400,
-                new com.google.gson.Gson().toJson(
-                        java.util.Map.of("message", exception.getMessage())
-                ));
+ } catch (Exception exception) {
+    String errorMessage = exception.getMessage();
+
+    if (errorMessage == null || errorMessage.isBlank()) {
+        errorMessage = "Payment request failed.";
     }
+
+    sendResponse(exchange, 400,
+            new com.google.gson.Gson().toJson(
+                    java.util.Map.of("message", errorMessage)
+            ));
+}
 });
     }
 
