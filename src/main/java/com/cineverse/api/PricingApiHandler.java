@@ -142,6 +142,18 @@ public class PricingApiHandler {
         case "standard":
             return new StandardPricingStrategy();
 
+        case "matinee":
+            return new MatineePricingStrategy();
+
+        case "weekend-surge":
+            return new WeekendSurgePricingStrategy();
+
+        case "student-discount":
+            return new StudentDiscountStrategy();
+
+        case "loyalty":
+            return new LoyaltyPricingStrategy();
+
         default:
             throw new IllegalArgumentException(
                     "Unsupported pricing strategy: " + key
