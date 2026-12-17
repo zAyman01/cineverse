@@ -20,7 +20,16 @@ import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
 
-/** Analytics, traces and live events (SSE) endpoints. */
+/**
+ * Analytics, pattern trace and live event endpoints.
+ *
+ * <ul>
+ *   <li>{@code GET /api/analytics} returns the hold, booking, cancellation and revenue totals</li>
+ *   <li>{@code GET /api/traces} returns the most recent design pattern calls</li>
+ *   <li>{@code GET /api/events?sessionId=} streams {@code seat-update}, {@code waitlist-alert} and
+ *       {@code trace} events (SSE) until the browser disconnects</li>
+ * </ul>
+ */
 public class LiveApiHandler {
 
     private static final Gson GSON = JsonUtil.getGson();
@@ -31,6 +40,12 @@ public class LiveApiHandler {
         this.system = system;
     }
 
+    /**
+     * Registers the endpoints on the given server.
+     *
+     * @param server server that is not started yet
+     * @param system booking system whose events and totals are published
+     */
     public static void register(HttpServer server, TicketBookingSystem system) {
         LiveApiHandler api = new LiveApiHandler(system);
         server.createContext("/api/analytics", api::analytics);

@@ -131,17 +131,18 @@ class SeatApiHandlerTest {
     @DisplayName("The home page serves the seat map and the modules it loads")
     void servesSeatMapPage() throws Exception {
         assertTrue(send("GET", "/", null).body().contains("id=\"seat-grid\""));
-        for (String module : new String[] {"app", "api", "seatMap", "checkoutPricing"}) {
+        for (String module : new String[] {"app", "api", "seatMap", "checkoutPricing",
+                "preferences", "liveSync", "patternInspector"}) {
             assertEquals(200, send("GET", "/js/" + module + ".js", null).statusCode(), module);
         }
     }
 
     @Test
-    @DisplayName("Health no longer reports Phase 0")
+    @DisplayName("Health reports the current phase and all seven patterns")
     void healthReportsCurrentPhase() throws Exception {
-        String phase = json(send("GET", "/api/health", null)).get("phase").getAsString();
-        assertTrue(phase.startsWith("Phase 4"));
-        assertFalse(phase.contains("Phase 0"));
+        JsonObject health = json(send("GET", "/api/health", null));
+        assertEquals(CineVerseServer.PHASE, health.get("phase").getAsString());
+        assertEquals(7, health.getAsJsonArray("patterns").size());
     }
 
     private HttpResponse<String> change(String action, String sessionId, String seatIds) throws Exception {

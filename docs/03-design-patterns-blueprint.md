@@ -20,18 +20,17 @@ CineVerse exceeds the course requirement of at least 5 Design Patterns by implem
 
 ### Why We Used It
 - **`TicketBookingSystem`**: Having two separate booking managers in memory would allow two users to book the exact same seat in the same showtime. A thread-safe Singleton guarantees one central registry of movies, halls, showtimes, and bookings.
-- **`SessionManager`**: Customer session state, active `UserPreferences`, recommendation filters, and in-progress seat holds must remain consistent across every UI screen and API endpoint.
+- **`SessionManager`**: Customer session state, active `UserPreferences`, and recommendations must remain consistent across every UI screen and API endpoint.
 
 ### Key Classes (`com.cineverse.service`)
-- `TicketBookingSystem` — Private constructor, `getInstance()`, `synchronized` / `ConcurrentHashMap`-backed showtime and seat operations.
-- `SessionManager` — Private constructor, `getInstance()`, manages `UserSession`, `UserPreferences`, and active cart holds.
+- `TicketBookingSystem` — Private constructor, `getInstance()`, static holder class, and seat operations synchronized on the showtime.
+- `SessionManager` — Private constructor, `getInstance()`, manages `UserSession`, `UserPreferences`, and recommended showtimes.
 
 ### Class Diagram
 
 ```mermaid
 classDiagram
     class TicketBookingSystem {
-        -TicketBookingSystem instance
         -Catalog catalog
         -Map~String, Showtime~ showtimes
         -Map~String, BookingConfirmation~ bookings
@@ -46,11 +45,10 @@ classDiagram
     }
 
     class SessionManager {
-        -SessionManager instance
         -Map~String, UserSession~ sessions
         -SessionManager()
         +getInstance() SessionManager
-        +createOrGetSession(userId) UserSession
+        +createOrGetSession(sessionId, userName) UserSession
         +updatePreferences(sessionId, prefs) void
         +getRecommendedShowtimes(sessionId) List~Showtime~
     }
@@ -58,7 +56,7 @@ classDiagram
 
 ### Runtime Walkthrough
 1. `TicketBookingSystem.getInstance()` loads the initial movies, halls, and showtimes from `SeedDataLoader.load()` the first time it is called.
-2. When a browser tab connects, `CineVerseServer` asks `SessionManager.getInstance()` for the user's `UserSession` and `UserPreferences`.
+2. When a browser tab connects, `SessionApiHandler` asks `SessionManager.getInstance()` for the user's `UserSession` and `UserPreferences`.
 3. Concurrent seat-hold requests route through `TicketBookingSystem.getInstance()`, ensuring thread-safe locking on the target `Showtime`.
 
 ---
@@ -67,7 +65,7 @@ classDiagram
 
 ### Why We Used It
 - **`MovieFactory`**: Different genres (`ACTION`, `COMEDY`, `DRAMA`, `SCI_FI`, `ANIMATION`) carry distinct defaults (e.g., IMAX affinity, family flags, genre surcharge, age rating guidance). Putting `new ActionMovie(...)` inside UI or service code tightly couples callers to concrete subclasses.
-- **`TheaterFactory`**: Creating a `StandardHall`, `IMAXHall`, `VIPHall`, or `FourDXHall` requires building different row/column seat grids, recliner tiers, and projection specs. `TheaterFactory` centralizes that construction behind one clean API.
+- **`TheaterFactory`**: Creating a `StandardHall`, `IMAXHall`, `VIPHall`, or `FourDXHall` requires different row/column seat grids, price multipliers, and screen specs. `TheaterFactory` centralizes that construction behind one clean API.
 
 ### Key Classes (`com.cineverse.model.movie`, `com.cineverse.model.theater`)
 - `Movie` (abstract), `MovieGenre` (enum), `ActionMovie`, `ComedyMovie`, `DramaMovie`, `SciFiMovie`, `AnimationMovie`, `MovieFactory`.
@@ -79,10 +77,11 @@ classDiagram
 classDiagram
     class Movie {
         <<abstract>>
-        #String id
-        #String title
-        #int durationMinutes
-        #double basePrice
+        -String id
+        -String title
+        -int durationMinutes
+        -String ageRating
+        -double basePrice
         +getGenre() MovieGenre*
         +getGenreSurcharge() double*
     }
@@ -104,12 +103,14 @@ classDiagram
 
     class TheaterHall {
         <<abstract>>
-        #String id
-        #String name
-        #String location
+        -String id
+        -String name
+        -String location
         +getTheaterType() TheaterType*
         +getPriceMultiplier() double*
-        +generateDefaultSeats() List~Seat~*
+        +getRowCount() int*
+        +getSeatsPerRow() int*
+        +getScreenSpec() String*
     }
     class StandardHall
     class IMAXHall
@@ -128,8 +129,8 @@ classDiagram
 
 ### Runtime Walkthrough
 1. Admin submits a form: Genre = `SCI_FI`, Title = *"Orbital Horizon"*.
-2. `TicketBookingSystem` calls `MovieFactory.createMovie(MovieGenre.SCI_FI, ...)` and receives a configured `SciFiMovie` without knowing its concrete class.
-3. Admin schedules it in a new `IMAX` hall -> `TheaterFactory.createTheater(TheaterType.IMAX, ...)` constructs an `IMAXHall` complete with laser-projection specs and a 10x14 curved seat layout.
+2. `Catalog` calls `MovieFactory.createMovie(MovieGenre.SCI_FI, ...)` and receives a configured `SciFiMovie` without knowing its concrete class.
+3. Admin schedules it in a new `IMAX` hall -> `TheaterFactory.createTheater(TheaterType.IMAX, ...)` constructs an `IMAXHall` with its screen spec and a 10x14 seat layout.
 
 ---
 
@@ -199,6 +200,7 @@ classDiagram
     class PricingStrategy {
         <<interface>>
         +getStrategyName() String
+        +getDescription() String
         +calculateSeatPrice(baseMoviePrice, hallMultiplier, seatTier) double
     }
     class StandardPricingStrategy
@@ -229,20 +231,20 @@ classDiagram
 
 ### Runtime Walkthrough
 1. User toggles "Student Discount" in the UI checkout bar -> backend injects `StudentDiscountStrategy` and recalculates ticket prices instantly.
-2. User picks "Mobile Wallet" -> `MobileWalletPayment.pay(total, userName)` validates the wallet phone/token and returns an immutable `PaymentReceipt`.
+2. User picks "Mobile Wallet" -> `MobileWalletPayment.pay(total, userName)` validates the customer and amount and returns an immutable `PaymentReceipt`.
 
 ---
 
 ## 5. Decorator Pattern (Structural)
 
 ### Why We Used It
-A customer can combine any ticket with Popcorn Combo, 3D Glasses, VIP Lounge Access, Ticket Insurance, and a Collectible Poster — creating $2^5 = 32$ possible combinations. Creating subclasses like `IMAXPopcornThreeDVipTicket` is unmaintainable. Decorator lets us wrap a `BaseMovieTicket` with any combination of add-ons at runtime.
+A customer can combine any ticket with Popcorn, 3D, VIP, Premium Seat, and Snack — creating $2^5 = 32$ possible combinations. Creating subclasses like `IMAXPopcornThreeDVipTicket` is unmaintainable. Decorator lets us wrap a `BaseMovieTicket` with any combination of add-ons at runtime.
 
 ### Key Classes (`com.cineverse.pattern.decorator`)
-- `TicketComponent` (interface: `getDescription()`, `getCost()`)
+- `TicketComponent` (interface: `getDescription()`, `getPrice()`)
 - `BaseMovieTicket` (concrete component)
 - `TicketDecorator` (abstract base decorator)
-- `PopcornComboDecorator`, `ThreeDGlassesDecorator`, `VipLoungeDecorator`, `TicketInsuranceDecorator`, `CollectiblePosterDecorator`
+- `PopcornAddon`, `ThreeDAddon`, `VipAddon`, `PremiumSeatAddon`, `SnackAddon`
 
 ### Class Diagram
 
@@ -251,45 +253,45 @@ classDiagram
     class TicketComponent {
         <<interface>>
         +getDescription() String
-        +getCost() double
+        +getPrice() double
     }
     class BaseMovieTicket {
-        -String movieTitle
-        -String seatLabel
+        -String movieName
+        -String seatNumber
         -double basePrice
         +getDescription() String
-        +getCost() double
+        +getPrice() double
     }
     class TicketDecorator {
         <<abstract>>
-        #TicketComponent wrappedTicket
+        #TicketComponent ticket
         +getDescription() String
-        +getCost() double
+        +getPrice() double
     }
-    class PopcornComboDecorator
-    class ThreeDGlassesDecorator
-    class VipLoungeDecorator
-    class TicketInsuranceDecorator
-    class CollectiblePosterDecorator
+    class PopcornAddon
+    class ThreeDAddon
+    class VipAddon
+    class PremiumSeatAddon
+    class SnackAddon
 
     TicketComponent <|.. BaseMovieTicket
     TicketComponent <|.. TicketDecorator
     TicketDecorator o--> TicketComponent : wraps
-    TicketDecorator <|-- PopcornComboDecorator
-    TicketDecorator <|-- ThreeDGlassesDecorator
-    TicketDecorator <|-- VipLoungeDecorator
-    TicketDecorator <|-- TicketInsuranceDecorator
-    TicketDecorator <|-- CollectiblePosterDecorator
+    TicketDecorator <|-- PopcornAddon
+    TicketDecorator <|-- ThreeDAddon
+    TicketDecorator <|-- VipAddon
+    TicketDecorator <|-- PremiumSeatAddon
+    TicketDecorator <|-- SnackAddon
 ```
 
 ### Runtime Walkthrough
 ```java
-TicketComponent ticket = new BaseMovieTicket("Orbital Horizon", "IMAX C5", 18.00);
-ticket = new PopcornComboDecorator(ticket);      // +$7.50
-ticket = new ThreeDGlassesDecorator(ticket);     // +$3.00
-ticket = new TicketInsuranceDecorator(ticket);   // +$2.00
-// ticket.getCost() -> 30.50
-// ticket.getDescription() -> "Orbital Horizon (IMAX C5) + Large Popcorn & Soda + RealD 3D Glasses + Ticket Cancellation Insurance"
+TicketComponent ticket = new BaseMovieTicket("Orbital Horizon", "C5", 200.00);
+ticket = new PopcornAddon(ticket);   // +50 EGP
+ticket = new ThreeDAddon(ticket);    // +30 EGP
+ticket = new SnackAddon(ticket);     // +40 EGP
+// ticket.getPrice() -> 320.00
+// ticket.getDescription() ends with " + Popcorn + 3D + Snack"
 ```
 
 ---
@@ -299,8 +301,8 @@ ticket = new TicketInsuranceDecorator(ticket);   // +$2.00
 ### Why We Used It
 When a seat is held, booked, or cancelled, multiple independent reactions must happen:
 1. Connected browser tabs need live seat-map updates (`LiveSeatBroadcastObserver`).
-2. Users on the showtime's waitlist should be notified when seats open up (`WaitlistNotificationObserver`).
-3. Analytics counters and audit logs need to record the event (`AnalyticsAuditObserver`).
+2. Sessions on the showtime's waitlist should be notified when seats open up (`WaitlistNotificationObserver`).
+3. Analytics counters need to record the event (`AnalyticsAuditObserver`).
 
 Observer decouples `TicketBookingSystem` from all downstream subscribers so new observers can be added without editing booking logic.
 
@@ -335,7 +337,7 @@ classDiagram
 ```
 
 ### Runtime Walkthrough
-1. User A cancels Booking `#BK-1042`.
+1. User A cancels a paid booking.
 2. Seats transition from `BookedState` back to `AvailableState`.
 3. `TicketBookingSystem` calls `eventManager.notifyObservers(new BookingEvent(BOOKING_CANCELLED, ...))`.
 4. `LiveSeatBroadcastObserver` pushes an SSE event to open browsers; `WaitlistNotificationObserver` alerts queued users; `AnalyticsAuditObserver` updates cancellation metrics.
@@ -345,11 +347,12 @@ classDiagram
 ## 7. Builder Pattern (Creational)
 
 ### Why We Used It
-A confirmed `Booking` aggregates many fields: booking ID, user session, showtime, held seat list, decorated `TicketComponent` items, applied `PricingStrategy`, `PaymentReceipt`, timestamp, and status. A telescoping constructor with 8+ parameters is error-prone and hard to read. `BookingBuilder` constructs an immutable, validated `Booking` cleanly step by step.
+A `Booking` combines a booking ID, customer name, decorated `TicketComponent`, payment method, and status. A constructor with that many parameters is error-prone and hard to read. `BookingBuilder` constructs an immutable, validated `Booking` cleanly step by step.
 
-### Key Classes (`com.cineverse.pattern.builder`, `com.cineverse.model`)
+### Key Classes (`com.cineverse.pattern.builder`)
 - `BookingBuilder`
 - `Booking`
+- `BookingStatus`
 
 ### Class Diagram
 
@@ -357,26 +360,25 @@ A confirmed `Booking` aggregates many fields: booking ID, user session, showtime
 classDiagram
     class BookingBuilder {
         -String bookingId
-        -String sessionId
-        -Showtime showtime
-        -List~TicketComponent~ tickets
-        -PricingStrategy pricingStrategy
-        -PaymentReceipt paymentReceipt
-        +forSession(sessionId) BookingBuilder
-        +forShowtime(showtime) BookingBuilder
-        +withTickets(tickets) BookingBuilder
-        +withPricingStrategy(strategy) BookingBuilder
-        +withPaymentReceipt(receipt) BookingBuilder
+        -String customerName
+        -TicketComponent ticket
+        -String paymentMethod
+        -BookingStatus status
+        +bookingId(bookingId) BookingBuilder
+        +customerName(customerName) BookingBuilder
+        +ticket(ticket) BookingBuilder
+        +paymentMethod(paymentMethod) BookingBuilder
+        +status(status) BookingBuilder
         +build() Booking
     }
     class Booking {
         -String bookingId
-        -String sessionId
-        -Showtime showtime
-        -List~TicketComponent~ tickets
-        -double totalAmount
-        -PaymentReceipt paymentReceipt
+        -String customerName
+        -TicketComponent ticket
+        -String paymentMethod
         -BookingStatus status
+        +getTotalPrice() double
+        +withStatus(status) Booking
     }
 
     BookingBuilder ..> Booking : builds & validates
@@ -385,11 +387,9 @@ classDiagram
 ### Runtime Walkthrough
 ```java
 Booking booking = new BookingBuilder()
-        .forSession(session.getSessionId())
-        .forShowtime(showtime)
-        .withTickets(decoratedTickets)
-        .withPricingStrategy(pricingStrategy)
-        .withPaymentReceipt(receipt)
+        .customerName("Mona")
+        .ticket(decoratedTicket)
+        .paymentMethod("Credit Card")
         .build();
 ```
-If required parts (e.g., empty ticket list or missing `PaymentReceipt`) are omitted, `build()` fails fast with a descriptive `IllegalStateException`.
+If required parts (e.g., the ticket or customer name) are omitted, `build()` fails fast with a descriptive `IllegalStateException`.

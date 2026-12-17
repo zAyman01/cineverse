@@ -20,6 +20,11 @@ public record UserPreferences(
         TheaterType preferredTheaterType,
         SeatTier preferredSeatTier) {
 
+    /**
+     * Copies the genres into an immutable set; {@code null} genres mean no favorites.
+     *
+     * @throws NullPointerException if the genre set contains {@code null}
+     */
     public UserPreferences {
         if (favoriteGenres == null || favoriteGenres.isEmpty()) {
             favoriteGenres = Set.of();

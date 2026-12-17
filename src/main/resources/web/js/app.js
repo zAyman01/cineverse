@@ -19,7 +19,7 @@ async function loadHealth() {
     phaseValue.textContent = data.phase ?? "Unknown";
     javaValue.textContent = `JDK ${data.javaVersion ?? "17+"}`;
 
-    const patterns = Array.isArray(data.patternsPlanned) ? data.patternsPlanned : [];
+    const patterns = Array.isArray(data.patterns) ? data.patterns : [];
     patternCount.textContent = `${patterns.length} GoF Patterns`;
 
     patternGrid.replaceChildren(...patterns.map(renderPatternCard));

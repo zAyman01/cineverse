@@ -13,6 +13,7 @@ import java.util.concurrent.atomic.AtomicLong;
  */
 public class PatternTraceLogger {
 
+    /** Number of most recent entries the shared logger keeps. */
     public static final int DEFAULT_CAPACITY = 200;
 
     private final int capacity;

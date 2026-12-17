@@ -7,9 +7,13 @@ import java.util.Locale;
  */
 public enum SeatTier {
 
+    /** Regular seat at the base price. */
     STANDARD("Standard", 1.00, "Standard cinema seat"),
+    /** Wide recliner at a higher price. */
     VIP_RECLINER("VIP Recliner", 1.35, "Luxury wide recliner with extra legroom"),
+    /** Wheelchair-accessible space at the base price. */
     ACCESSIBLE("Accessible", 1.00, "Wheelchair-accessible companion space"),
+    /** Loveseat for two at the highest price. */
     COUPLE("Couple Loveseat", 1.50, "Shared double loveseat for two");
 
     private final String displayName;

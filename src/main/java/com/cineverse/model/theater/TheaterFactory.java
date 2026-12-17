@@ -1,5 +1,7 @@
 package com.cineverse.model.theater;
 
+import com.cineverse.util.PatternTraceLogger;
+
 import java.util.List;
 
 /**
@@ -28,18 +30,15 @@ public final class TheaterFactory {
         if (type == null) {
             throw new IllegalArgumentException("Theater type is required");
         }
-        switch (type) {
-            case STANDARD:
-                return new StandardHall(id, name, location);
-            case IMAX:
-                return new IMAXHall(id, name, location);
-            case VIP:
-                return new VIPHall(id, name, location);
-            case FOUR_DX:
-                return new FourDXHall(id, name, location);
-            default:
-                throw new IllegalArgumentException("Unsupported theater type: " + type);
-        }
+        TheaterHall hall = switch (type) {
+            case STANDARD -> new StandardHall(id, name, location);
+            case IMAX -> new IMAXHall(id, name, location);
+            case VIP -> new VIPHall(id, name, location);
+            case FOUR_DX -> new FourDXHall(id, name, location);
+        };
+        PatternTraceLogger.getInstance().record("Factory Method", "TheaterFactory",
+                "Created " + hall.getClass().getSimpleName() + " " + hall.getId());
+        return hall;
     }
 
     /**

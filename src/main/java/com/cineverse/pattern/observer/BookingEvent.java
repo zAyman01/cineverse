@@ -20,6 +20,12 @@ public record BookingEvent(
         String message,
         Instant timestamp) {
 
+    /**
+     * Validates the event, trims its text and treats a blank session ID as none.
+     *
+     * @throws IllegalArgumentException if the showtime ID or message is blank
+     * @throws NullPointerException     if the type or timestamp is {@code null}
+     */
     public BookingEvent {
         Objects.requireNonNull(type, "Event type is required");
         if (showtimeId == null || showtimeId.isBlank()) {

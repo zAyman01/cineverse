@@ -29,13 +29,13 @@ import java.util.concurrent.Executors;
  *   <li>Zero external web container or Node.js build toolchain required — runs from IntelliJ,
  *       Apache NetBeans, or {@code mvnw} out of the box.</li>
  *   <li>Serves a modern, responsive browser-based GUI instead of legacy Java Swing.</li>
- *   <li>Exposes clean JSON REST endpoints ready for Phase 1–4 domain integration.</li>
+ *   <li>Registers the JSON REST endpoints and the live event stream.</li>
  * </ul>
  */
 public class CineVerseServer {
 
     /** Current project phase, shown by {@code /api/health} and the startup banner. */
-    public static final String PHASE = "Phase 4 - Modern Offline Web GUI";
+    public static final String PHASE = "Phase 5 - Final Release";
 
     private static final String WEB_RESOURCE_ROOT = "/web";
 
@@ -144,7 +144,7 @@ public class CineVerseServer {
     }
 
     /**
-     * Handles {@code GET /api/health} returning system readiness, Java version, and pattern roadmap.
+     * Handles {@code GET /api/health} returning system readiness, Java version, and the implemented patterns.
      */
     private void handleHealth(HttpExchange exchange) throws IOException {
         if (!"GET".equalsIgnoreCase(exchange.getRequestMethod())) {
@@ -159,7 +159,7 @@ public class CineVerseServer {
         payload.put("phase", PHASE);
         payload.put("timestamp", Instant.now().toString());
         payload.put("javaVersion", System.getProperty("java.version"));
-        payload.put("patternsPlanned", List.of(
+        payload.put("patterns", List.of(
                 createPatternSummary("Singleton", "Creational (Mandatory x2)", "TicketBookingSystem & SessionManager", "com.cineverse.service"),
                 createPatternSummary("Factory Method", "Creational (Mandatory x2)", "MovieFactory & TheaterFactory", "com.cineverse.model"),
                 createPatternSummary("State", "Behavioral", "SeatState (Available, Held, Booked)", "com.cineverse.pattern.state"),

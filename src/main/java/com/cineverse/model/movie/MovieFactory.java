@@ -1,5 +1,7 @@
 package com.cineverse.model.movie;
 
+import com.cineverse.util.PatternTraceLogger;
+
 import java.util.List;
 
 /**
@@ -32,20 +34,16 @@ public final class MovieFactory {
             throw new IllegalArgumentException("Movie genre is required");
         }
         String rating = (ageRating == null || ageRating.isBlank()) ? genre.getDefaultAgeRating() : ageRating;
-        switch (genre) {
-            case ACTION:
-                return new ActionMovie(id, title, durationMinutes, rating, basePrice);
-            case COMEDY:
-                return new ComedyMovie(id, title, durationMinutes, rating, basePrice);
-            case DRAMA:
-                return new DramaMovie(id, title, durationMinutes, rating, basePrice);
-            case SCI_FI:
-                return new SciFiMovie(id, title, durationMinutes, rating, basePrice);
-            case ANIMATION:
-                return new AnimationMovie(id, title, durationMinutes, rating, basePrice);
-            default:
-                throw new IllegalArgumentException("Unsupported movie genre: " + genre);
-        }
+        Movie movie = switch (genre) {
+            case ACTION -> new ActionMovie(id, title, durationMinutes, rating, basePrice);
+            case COMEDY -> new ComedyMovie(id, title, durationMinutes, rating, basePrice);
+            case DRAMA -> new DramaMovie(id, title, durationMinutes, rating, basePrice);
+            case SCI_FI -> new SciFiMovie(id, title, durationMinutes, rating, basePrice);
+            case ANIMATION -> new AnimationMovie(id, title, durationMinutes, rating, basePrice);
+        };
+        PatternTraceLogger.getInstance().record("Factory Method", "MovieFactory",
+                "Created " + movie.getClass().getSimpleName() + " " + movie.getId());
+        return movie;
     }
 
     /**

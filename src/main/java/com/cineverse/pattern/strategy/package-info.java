@@ -3,7 +3,7 @@
  *
  * <p><b>Design Pattern:</b> Strategy Pattern (Behavioral).
  *
- * <p>Upcoming classes in Phase 2:
+ * <p>Classes:
  * <ul>
  *   <li>{@code PricingStrategy} — Strategy interface computing final showtime/seat pricing.</li>
  *   <li>{@code StandardPricingStrategy}, {@code MatineePricingStrategy}, {@code WeekendSurgePricingStrategy}, {@code StudentDiscountStrategy}, {@code LoyaltyPricingStrategy} — Concrete pricing rules.</li>

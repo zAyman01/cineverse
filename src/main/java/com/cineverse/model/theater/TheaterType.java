@@ -10,9 +10,13 @@ import java.util.Locale;
  */
 public enum TheaterType {
 
+    /** Regular hall. */
     STANDARD("Standard"),
+    /** Large-format IMAX hall. */
     IMAX("IMAX"),
+    /** Small premium lounge. */
     VIP("VIP Lounge"),
+    /** Hall with motion seats and effects. */
     FOUR_DX("4DX");
 
     private final String displayName;
