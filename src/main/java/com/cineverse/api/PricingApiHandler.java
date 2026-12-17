@@ -218,7 +218,7 @@ public class PricingApiHandler {
             return new StandardPricingStrategy();
 
         case "matinee":
-            return new MatineePricingStrategy();
+            return new MatineePricingStrategy(0.20);
 
         case "weekend-surge":
             return new WeekendSurgePricingStrategy();
