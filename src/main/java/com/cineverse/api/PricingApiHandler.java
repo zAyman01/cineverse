@@ -104,12 +104,11 @@ public class PricingApiHandler {
 
         PricingService pricingService = new PricingService(strategy);
 
-        double unitPrice = pricingService.calculatePrice(
-                showtime.price(),
-                1.0,
-                SeatTier.STANDARD
-        );
-
+       double unitPrice = pricingService.calculatePrice(
+           showtime.price(),
+           1.0,
+           SeatTier.STANDARD
+);
         double total = Math.round(unitPrice * seatCount * 100.0) / 100.0;
 
         sendResponse(exchange, 200,
