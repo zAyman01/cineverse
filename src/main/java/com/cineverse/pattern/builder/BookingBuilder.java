@@ -1,6 +1,7 @@
 package com.cineverse.pattern.builder;
 
 import com.cineverse.pattern.decorator.TicketComponent;
+import com.cineverse.util.PatternTraceLogger;
 
 import java.util.UUID;
 
@@ -96,12 +97,15 @@ public class BookingBuilder {
                 ? UUID.randomUUID().toString()
                 : bookingId.trim();
 
-        return new Booking(
+        Booking booking = new Booking(
                 finalBookingId,
                 customerName.trim(),
                 ticket,
                 paymentMethod.trim(),
                 status
         );
+        PatternTraceLogger.getInstance().record("Builder", "BookingBuilder",
+                "Built " + status + " booking " + finalBookingId);
+        return booking;
     }
 }

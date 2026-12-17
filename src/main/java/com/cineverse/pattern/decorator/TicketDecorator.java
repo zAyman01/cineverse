@@ -1,5 +1,7 @@
 package com.cineverse.pattern.decorator;
 
+import com.cineverse.util.PatternTraceLogger;
+
 /**
  * Abstract base decorator that delegates to a wrapped {@link TicketComponent}.
  */
@@ -19,6 +21,8 @@ public abstract class TicketDecorator implements TicketComponent {
             throw new IllegalArgumentException("Ticket cannot be null");
         }
         this.ticket = ticket;
+        PatternTraceLogger.getInstance().record("Decorator", getClass().getSimpleName(),
+                "Wrapped " + ticket.getClass().getSimpleName());
     }
 
     /**
