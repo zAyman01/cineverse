@@ -105,6 +105,7 @@ public class CineVerseServer {
         SeatApiHandler.register(server, bookingSystem);
         BookingHttpHandler.register(server, bookingApi);
         SessionApiHandler.register(server);
+        LiveApiHandler.register(server, bookingSystem);
 
         // Static Web UI route (serves index.html and assets from classpath /web)
         server.createContext("/", this::handleStaticAsset);
