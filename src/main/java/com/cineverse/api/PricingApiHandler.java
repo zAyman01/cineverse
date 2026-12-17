@@ -177,7 +177,15 @@ public class PricingApiHandler {
         PaymentReceipt receipt =
                 paymentStrategy.pay(amount, customerName);
 
-        String response = new com.google.gson.Gson().toJson(receipt);
+        java.util.Map<String, Object> receiptData = new java.util.LinkedHashMap<>();
+        receiptData.put("transactionId", receipt.getTransactionId());
+        receiptData.put("method", receipt.getMethod());
+        receiptData.put("amount", receipt.getAmount());
+        receiptData.put("maskedReference", receipt.getMaskedReference());
+        receiptData.put("timestamp", receipt.getTimestamp().toString());
+        receiptData.put("status", receipt.getStatus());
+
+        String response = new com.google.gson.Gson().toJson(receiptData);
 
         sendResponse(exchange, 200, response);
 
@@ -221,7 +229,7 @@ public class PricingApiHandler {
             return new MatineePricingStrategy(0.20);
 
         case "weekend-surge":
-            دreturn new WeekendSurgePricingStrategy(0.20);
+            return new WeekendSurgePricingStrategy(0.20);
 
         case "student-discount":
             return new StudentDiscountStrategy(0.15);
