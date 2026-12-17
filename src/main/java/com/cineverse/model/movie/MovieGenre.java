@@ -10,10 +10,15 @@ import java.util.Locale;
  */
 public enum MovieGenre {
 
+    /** Action movies. */
     ACTION("Action", "PG-13"),
+    /** Comedy movies. */
     COMEDY("Comedy", "PG"),
+    /** Drama movies. */
     DRAMA("Drama", "PG-13"),
+    /** Science fiction movies. */
     SCI_FI("Sci-Fi", "PG-13"),
+    /** Animated movies. */
     ANIMATION("Animation", "G");
 
     private final String displayName;

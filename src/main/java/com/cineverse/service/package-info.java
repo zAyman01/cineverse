@@ -6,7 +6,7 @@
  * <p>Singleton classes:
  * <ul>
  *   <li>{@code TicketBookingSystem} — Mandatory Singleton #1: central coordinator for the catalog, live showtimes, thread-safe seat locking, pricing, payment, and confirmed bookings.</li>
- *   <li>{@code SessionManager} — Mandatory Singleton #2: manages active user sessions, authentication state, {@code UserPreferences}, genre-based recommendations, and in-progress booking carts.</li>
+ *   <li>{@code SessionManager} — Mandatory Singleton #2: manages active user sessions, {@code UserPreferences}, and personalized showtime recommendations.</li>
  * </ul>
  *
  * <p>Implemented booking and ticket services:

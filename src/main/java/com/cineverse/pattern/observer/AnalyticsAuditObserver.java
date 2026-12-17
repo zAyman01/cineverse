@@ -22,6 +22,11 @@ public class AnalyticsAuditObserver implements BookingObserver {
      */
     public record Snapshot(int holds, int bookings, int cancellations, BigDecimal revenue) {
 
+        /**
+         * Validates the totals.
+         *
+         * @throws NullPointerException if {@code revenue} is {@code null}
+         */
         public Snapshot {
             Objects.requireNonNull(revenue, "Revenue is required");
         }

@@ -24,11 +24,25 @@ import java.util.Map;
 import java.util.NoSuchElementException;
 import java.util.Set;
 
-/** REST endpoints for the user session and preferences. */
+/**
+ * REST endpoints for the user session and preferences.
+ *
+ * <ul>
+ *   <li>{@code GET /api/session?sessionId=} returns the session and creates it on first use</li>
+ *   <li>{@code PUT /api/session/preferences} replaces the {@code UserPreferences} of a session</li>
+ * </ul>
+ *
+ * <p>Both return the preferences with every showtime, best match first.
+ */
 public class SessionApiHandler {
 
     private static final Gson GSON = JsonUtil.getGson().newBuilder().serializeNulls().create();
 
+    /**
+     * Registers the endpoints on the given server.
+     *
+     * @param server server that is not started yet
+     */
     public static void register(HttpServer server) {
         SessionApiHandler handler = new SessionApiHandler();
         server.createContext("/api/session", handler::handle);

@@ -3,7 +3,7 @@
  *
  * <p><b>Design Pattern:</b> Factory Pattern (Mandatory #2 — Theater Locations Factory).
  *
- * <p>Upcoming classes in Phase 1:
+ * <p>Classes:
  * <ul>
  *   <li>{@code TheaterHall} — Base abstraction defining hall name, location, seat grid layout, and hall surcharge multiplier.</li>
  *   <li>{@code TheaterType} — Enum of supported formats ({@code STANDARD}, {@code IMAX}, {@code VIP}, {@code FOUR_DX}).</li>

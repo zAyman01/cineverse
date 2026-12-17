@@ -7,6 +7,11 @@ package com.cineverse.model;
  */
 public record User(String name) {
 
+    /**
+     * Validates and trims the name.
+     *
+     * @throws IllegalArgumentException if {@code name} is blank
+     */
     public User {
         if (name == null || name.isBlank()) {
             throw new IllegalArgumentException("User name is required");

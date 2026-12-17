@@ -9,12 +9,12 @@ During the individual oral defense, evaluators verify that each student truly un
 - `TicketBookingSystem` as a Singleton (`getInstance()`) guarantees **one centralized coordinator** in memory for all showtimes, seat holds, and bookings while preserving full object-oriented encapsulation.
 
 ### Q2: Why do we need a second Singleton (`SessionManager`)?
-- `TicketBookingSystem` owns **shared theater inventory** (movies, halls, showtimes, bookings), whereas `SessionManager` owns **per-customer runtime state** (active user session, `UserPreferences`, recommended genres, and active cart holds).
+- `TicketBookingSystem` owns **shared theater inventory** (movies, halls, showtimes, bookings), whereas `SessionManager` owns **per-customer runtime state** (active user session, `UserPreferences`, and recommended showtimes).
 - Separating them respects the **Single Responsibility Principle (SRP)** while keeping one global session registry across all HTTP requests.
 
 ### Q3: How is your Singleton thread-safe if two users click the same seat at the exact same millisecond?
-- First, the Singleton instance itself uses a thread-safe initialization idiom (Bill Pugh static inner holder class or `synchronized` / `volatile` double-checked locking).
-- Second, seat state transitions inside `TicketBookingSystem` synchronize on the target `Showtime` / `Seat` lock, so User A's hold completes atomically before User B's request checks the seat's `SeatState`.
+- First, the Singleton instance itself uses a thread-safe initialization idiom (the Bill Pugh static inner holder class).
+- Second, seat state transitions inside `TicketBookingSystem` synchronize on the target `Showtime`, so User A's hold completes atomically before User B's request checks the seat's `SeatState`.
 
 ### Q4: Why use `MovieFactory` and `TheaterFactory` instead of calling `new ActionMovie(...)` or `new IMAXHall(...)` directly?
 - Callers (`CineVerseServer`, `SeedDataLoader`, admin endpoints) only depend on the abstractions `Movie` and `TheaterHall`.
@@ -29,17 +29,17 @@ During the individual oral defense, evaluators verify that each student truly un
   - **Strategy** (`PricingStrategy`, `PaymentStrategy`) lets the caller/user **choose** an algorithm independently (e.g., Student Discount vs. Weekend Surge; Credit Card vs. Mobile Wallet).
   - **State** (`SeatState`) manages **internal lifecycle transitions** where one state automatically leads to the next (`Available -> Held -> Booked`).
 
-### Q7: Why use the `Decorator` pattern for Popcorn, 3D Glasses, and VIP Lounge instead of inheritance or boolean flags?
+### Q7: Why use the `Decorator` pattern for Popcorn, 3D, and VIP instead of inheritance or boolean flags?
 - Inheritance would cause **class explosion** ($2^5 = 32$ subclasses for 5 add-ons).
 - Boolean flags inside `Ticket` violate the **Open/Closed Principle** because every new add-on forces modifying the `Ticket` class and its price calculation.
 - With `TicketDecorator`, each add-on wraps any `TicketComponent` recursively, cleanly adding its own label and cost.
 
 ### Q8: How does the `Observer` pattern improve the user experience and system decoupling?
 - When a booking is confirmed or cancelled, `TicketBookingSystem` only calls `BookingEventManager.notifyObservers(event)`.
-- It has **zero knowledge** of `LiveSeatBroadcastObserver` (SSE browser updates), `WaitlistNotificationObserver` (alerting waitlisted customers), or `AnalyticsAuditObserver` (revenue/occupancy stats).
+- It has **zero knowledge** of `LiveSeatBroadcastObserver` (SSE browser updates), `WaitlistNotificationObserver` (alerting waitlisted customers), or `AnalyticsAuditObserver` (booking and revenue totals).
 
 ### Q9: Why add the `Builder` pattern for `Booking`?
-- A `Booking` brings together session ID, showtime, selected seats, decorated `TicketComponent` objects, applied `PricingStrategy`, and `PaymentReceipt`.
+- A `Booking` brings together a booking ID, customer name, decorated `TicketComponent`, payment method, and `BookingStatus`.
 - `BookingBuilder` prevents telescoping constructors, makes construction readable via fluent methods, and validates invariants in `build()` before creating an immutable `Booking`.
 
 ### Q10: Why did you build a Web GUI served by Java's `HttpServer` instead of Java Swing?
