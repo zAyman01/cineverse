@@ -2,14 +2,13 @@ package com.cineverse.util;
 
 import java.time.Instant;
 import java.util.ArrayDeque;
-import java.util.ArrayList;
 import java.util.Deque;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicLong;
 
 /**
- * Thread-safe bounded ring buffer recording live Design Pattern executions for diagnostics and
- * the Pattern Trace Inspector UI.
+ * Remembers the most recent design pattern calls, so the "Under the hood" panel of the web page can
+ * show which pattern ran for each action. When it is full, the oldest entry is dropped.
  */
 public class PatternTraceLogger {
 
@@ -68,22 +67,12 @@ public class PatternTraceLogger {
      * @throws IllegalArgumentException if any argument is null or blank
      */
     public synchronized TraceEntry record(String pattern, String role, String message) {
-        if (pattern == null || pattern.isBlank()) {
-            throw new IllegalArgumentException("Pattern name is required");
-        }
-        if (role == null || role.isBlank()) {
-            throw new IllegalArgumentException("Pattern role is required");
-        }
-        if (message == null || message.isBlank()) {
-            throw new IllegalArgumentException("Trace message is required");
-        }
         TraceEntry entry = new TraceEntry(
                 sequence.incrementAndGet(),
                 Instant.now(),
-                pattern.trim(),
-                role.trim(),
-                message.trim()
-        );
+                Validate.requireText(pattern, "Pattern name"),
+                Validate.requireText(role, "Pattern role"),
+                Validate.requireText(message, "Trace message"));
         if (entries.size() >= capacity) {
             entries.removeFirst();
         }
@@ -111,12 +100,7 @@ public class PatternTraceLogger {
         if (limit < 0) {
             throw new IllegalArgumentException("Limit cannot be negative, got: " + limit);
         }
-        if (limit == 0 || entries.isEmpty()) {
-            return List.of();
-        }
-        List<TraceEntry> all = new ArrayList<>(entries);
-        int fromIndex = Math.max(0, all.size() - limit);
-        return List.copyOf(all.subList(fromIndex, all.size()));
+        return entries.stream().skip(Math.max(0, entries.size() - limit)).toList();
     }
 
     /**

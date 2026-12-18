@@ -20,6 +20,8 @@
  *   <li>{@code VipAddon} — Adds VIP upgrade.</li>
  *   <li>{@code PremiumSeatAddon} — Adds premium seat upgrade.</li>
  *   <li>{@code SnackAddon} — Adds a snack.</li>
+ *   <li>{@code AddOn} — Lists the add-ons and maps each REST API key to its decorator.</li>
+ *   <li>{@code GroupTicket} — Combines the tickets of one order into a single component.</li>
  * </ul>
  */
 package com.cineverse.pattern.decorator;

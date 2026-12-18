@@ -1,14 +1,16 @@
 package com.cineverse.model.movie;
 
+import com.cineverse.util.Validate;
+
 /**
- * Base type for every movie held in the CineVerse catalog.
- *
- * <p>A movie owns the data shared by all genres (title, running time, age rating and
- * base ticket price) and leaves the genre specific behaviour to its subclasses.
+ * A movie in the catalog. The subclass decides the genre and its surcharge; everything else is
+ * shared by all movies.
  */
-// [Pattern: Factory Method - Product] Common interface of the objects produced by MovieFactory.
+// [Pattern: Factory Method - Product] Common type of the movies created by MovieFactory.
 public abstract class Movie {
 
+    private final MovieGenre genre;
+    private final double genreSurcharge;
     private final String id;
     private final String title;
     private final int durationMinutes;
@@ -16,68 +18,83 @@ public abstract class Movie {
     private final double basePrice;
 
     /**
-     * Creates a movie with the data shared by all genres.
+     * Creates a movie. Only subclasses call this, passing their own genre and surcharge.
      *
+     * @param genre           genre of the subclass
+     * @param genreSurcharge  fraction added to the price, for example {@code 0.10} for 10%
      * @param id              unique catalog identifier, for example {@code "MV-001"}
-     * @param title           commercial title of the movie
+     * @param title           title of the movie
      * @param durationMinutes running time in minutes, must be positive
-     * @param ageRating       age rating shown in the catalog, for example {@code "PG-13"}, must not be blank
-     * @param basePrice       base ticket price before hall and genre modifiers
-     * @throws IllegalArgumentException if an identifier or title is blank, or a numeric value is out of range
+     * @param ageRating       age rating, for example {@code "PG-13"}
+     * @param basePrice       ticket price before the genre, hall and seat are applied
+     * @throws IllegalArgumentException if a text is blank or a number is out of range
      */
-    protected Movie(String id, String title, int durationMinutes, String ageRating, double basePrice) {
-        if (id == null || id.isBlank()) {
-            throw new IllegalArgumentException("Movie id is required");
-        }
-        if (title == null || title.isBlank()) {
-            throw new IllegalArgumentException("Movie title is required");
-        }
+    protected Movie(MovieGenre genre, double genreSurcharge, String id, String title,
+                    int durationMinutes, String ageRating, double basePrice) {
+        this.genre = genre;
+        this.genreSurcharge = genreSurcharge;
+        this.id = Validate.requireText(id, "Movie id");
+        this.title = Validate.requireText(title, "Movie title");
         if (durationMinutes <= 0) {
             throw new IllegalArgumentException("Duration must be positive, got: " + durationMinutes);
         }
-        if (!Double.isFinite(basePrice) || basePrice < 0) {
-            throw new IllegalArgumentException("Base price must be a finite non-negative number, got: " + basePrice);
-        }
-        if (ageRating == null || ageRating.isBlank()) {
-            throw new IllegalArgumentException("Age rating is required");
-        }
-        this.id = id.trim();
-        this.title = title.trim();
         this.durationMinutes = durationMinutes;
-        this.ageRating = ageRating.trim();
-        this.basePrice = basePrice;
+        this.ageRating = Validate.requireText(ageRating, "Age rating");
+        this.basePrice = Validate.requireNonNegative(basePrice, "Base price");
     }
 
     /**
-     * Returns the genre this movie belongs to.
+     * Returns whether the catalog marks this movie as suitable for families.
      *
-     * @return the concrete genre
-     */
-    public abstract MovieGenre getGenre();
-
-    /**
-     * Returns the price modifier applied on top of the base price for this genre.
-     *
-     * @return multiplier expressed as a fraction, for example {@code 0.10} for a ten percent surcharge
-     */
-    public abstract double getGenreSurcharge();
-
-    /**
-     * States whether the movie is suitable for a family audience.
-     *
-     * @return {@code true} for genres the catalog marks as family friendly
+     * @return {@code true} for a family movie
      */
     public boolean isFamilyFriendly() {
         return false;
     }
 
     /**
-     * States whether the movie benefits from a premium large format hall.
+     * Returns whether the catalog recommends IMAX or 4DX for this movie.
      *
-     * @return {@code true} when the catalog should recommend IMAX or 4DX for this movie
+     * @return {@code true} when a large format hall is recommended
      */
     public boolean isLargeFormatPreferred() {
         return false;
+    }
+
+    /**
+     * Returns the base price with the genre surcharge added. The hall and seat are not included.
+     *
+     * @return price in EGP, not rounded
+     */
+    public double getPriceWithSurcharge() {
+        return basePrice * (1 + genreSurcharge);
+    }
+
+    /**
+     * Returns the genre.
+     *
+     * @return genre of this movie
+     */
+    public MovieGenre getGenre() {
+        return genre;
+    }
+
+    /**
+     * Returns the genre name shown to the user.
+     *
+     * @return label such as {@code "Sci-Fi"}
+     */
+    public String getGenreLabel() {
+        return genre.getDisplayName();
+    }
+
+    /**
+     * Returns the fraction this genre adds to the price.
+     *
+     * @return fraction, for example {@code 0.10} for 10%
+     */
+    public double getGenreSurcharge() {
+        return genreSurcharge;
     }
 
     /**
@@ -90,9 +107,9 @@ public abstract class Movie {
     }
 
     /**
-     * Returns the movie title.
+     * Returns the title.
      *
-     * @return commercial title
+     * @return title of the movie
      */
     public String getTitle() {
         return title;
@@ -117,20 +134,11 @@ public abstract class Movie {
     }
 
     /**
-     * Returns the base ticket price.
+     * Returns the ticket price before the genre, hall and seat are applied.
      *
-     * @return price before hall and genre modifiers
+     * @return base price in EGP
      */
     public double getBasePrice() {
         return basePrice;
-    }
-
-    /**
-     * Returns the genre label used by the catalog UI.
-     *
-     * @return label such as {@code "Sci-Fi"}
-     */
-    public String getGenreLabel() {
-        return getGenre().getDisplayName();
     }
 }

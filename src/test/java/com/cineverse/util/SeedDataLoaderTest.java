@@ -1,7 +1,7 @@
 package com.cineverse.util;
 
 import com.cineverse.catalog.Catalog;
-import com.cineverse.catalog.ShowtimeView;
+import com.cineverse.model.Showtime;
 import com.cineverse.model.movie.Movie;
 import com.cineverse.model.movie.MovieGenre;
 import com.cineverse.model.theater.TheaterHall;
@@ -52,15 +52,15 @@ class SeedDataLoaderTest {
     }
 
     @Test
-    @DisplayName("Seeded showtimes start on or after the requested date")
+    @DisplayName("Seeded showtimes start after the requested date")
     void seedsShowtimesFromStartDate() {
         LocalDate startDate = LocalDate.of(2026, 12, 8);
         Catalog catalog = SeedDataLoader.load(startDate);
 
-        List<ShowtimeView> showtimes = catalog.listShowtimes(null, null);
-        for (ShowtimeView showtime : showtimes) {
-            assertTrue(LocalDate.parse(showtime.startsAt().substring(0, 10)).isAfter(startDate.minusDays(1)));
-            assertTrue(showtime.price() > 0);
+        List<Showtime> showtimes = catalog.listShowtimes(null, null);
+        for (Showtime showtime : showtimes) {
+            assertTrue(showtime.getStartsAt().toLocalDate().isAfter(startDate));
+            assertTrue(showtime.getBaseTicketPrice() > 0);
         }
     }
 }

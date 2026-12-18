@@ -1,6 +1,6 @@
 package com.cineverse.model.theater;
 
-import java.util.Locale;
+import com.cineverse.util.EnumLabels;
 
 /**
  * Hall formats offered by CineVerse.
@@ -37,21 +37,11 @@ public enum TheaterType {
     /**
      * Resolves a hall format from a request value such as {@code "4dx"}, {@code "FOUR_DX"} or {@code "IMAX"}.
      *
-     * @param raw format text supplied by the caller
+     * @param text format text supplied by the caller
      * @return the matching format
      * @throws IllegalArgumentException if the value does not name a supported format
      */
-    public static TheaterType fromLabel(String raw) {
-        if (raw == null || raw.isBlank()) {
-            throw new IllegalArgumentException("Theater type is required");
-        }
-        String trimmed = raw.trim();
-        String normalized = trimmed.toUpperCase(Locale.ROOT).replace('-', '_').replace(' ', '_');
-        for (TheaterType type : values()) {
-            if (type.name().equals(normalized) || type.displayName.equalsIgnoreCase(trimmed)) {
-                return type;
-            }
-        }
-        throw new IllegalArgumentException("Unsupported theater type: " + raw);
+    public static TheaterType fromLabel(String text) {
+        return EnumLabels.find(values(), TheaterType::getDisplayName, text, "Theater type");
     }
 }

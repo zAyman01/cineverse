@@ -4,117 +4,81 @@ import com.cineverse.catalog.Catalog;
 import com.cineverse.model.theater.TheaterFactory;
 import com.cineverse.model.theater.TheaterHall;
 import com.cineverse.model.theater.TheaterType;
+import com.cineverse.util.JsonUtil;
 import com.google.gson.JsonObject;
 import com.sun.net.httpserver.HttpExchange;
-import com.sun.net.httpserver.HttpHandler;
+import com.sun.net.httpserver.HttpServer;
 
 import java.io.IOException;
-import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.NoSuchElementException;
 
 /**
- * Serves the hall inventory at {@code /api/theaters}.
+ * Hall endpoints.
  *
- * <p>{@code GET} lists the halls and accepts an optional {@code type} filter; {@code POST} adds a
- * hall through {@link TheaterFactory}.
+ * <ul>
+ *   <li>{@code GET /api/theaters?type=} lists halls, optionally by format</li>
+ *   <li>{@code POST /api/theaters} adds a hall through {@link TheaterFactory}</li>
+ * </ul>
  */
-public class TheaterApiHandler implements HttpHandler {
+public final class TheaterApiHandler {
 
     private final Catalog catalog;
 
-    /**
-     * Creates the handler for a catalog.
-     *
-     * @param catalog catalog the endpoint reads from and writes to
-     */
-    public TheaterApiHandler(Catalog catalog) {
+    private TheaterApiHandler(Catalog catalog) {
         this.catalog = catalog;
     }
 
     /**
-     * Dispatches a request to the list or create operation.
+     * Adds the endpoints to a server.
      *
-     * @param exchange current request
-     * @throws IOException if the response cannot be written
+     * @param server  server to extend
+     * @param catalog catalog to read and change
      */
-    @Override
-    public void handle(HttpExchange exchange) throws IOException {
-        try {
-            String method = exchange.getRequestMethod();
-            if ("GET".equalsIgnoreCase(method)) {
-                listTheaters(exchange);
-            } else if ("POST".equalsIgnoreCase(method)) {
-                createTheater(exchange);
-            } else {
-                exchange.getResponseHeaders().set("Allow", "GET, POST");
-                ApiSupport.sendError(exchange, 405, "Method not allowed: " + method);
-            }
-        } catch (NoSuchElementException ex) {
-            ApiSupport.sendError(exchange, 404, ex.getMessage());
-        } catch (IllegalArgumentException ex) {
-            ApiSupport.sendError(exchange, 400, ex.getMessage());
-        } catch (RuntimeException ex) {
-            ApiSupport.sendError(exchange, 500, "Unexpected error: " + ex.getMessage());
+    public static void register(HttpServer server, Catalog catalog) {
+        TheaterApiHandler handler = new TheaterApiHandler(catalog);
+        server.createContext("/api/theaters", ApiSupport.endpoint(handler::handle));
+    }
+
+    private void handle(HttpExchange exchange) throws IOException {
+        switch (exchange.getRequestMethod()) {
+            case "GET" -> listTheaters(exchange);
+            case "POST" -> addTheater(exchange);
+            default -> throw new ApiSupport.MethodNotAllowedException("GET, POST", exchange);
         }
     }
 
     private void listTheaters(HttpExchange exchange) throws IOException {
-        String typeParam = ApiSupport.queryParam(exchange, "type");
-        TheaterType type = (typeParam == null || typeParam.isBlank()) ? null : TheaterType.fromLabel(typeParam);
+        String typeText = ApiSupport.queryParam(exchange, "type");
+        TheaterType type = typeText == null ? null : TheaterType.fromLabel(typeText);
+        List<TheaterResponse> theaters = catalog.listTheaters(type).stream()
+                .map(TheaterResponse::of)
+                .toList();
 
-        List<Map<String, Object>> theaters = new ArrayList<>();
-        for (TheaterHall hall : catalog.listTheaters(type)) {
-            theaters.add(toView(hall));
-        }
-
-        Map<String, Object> payload = new LinkedHashMap<>();
-        payload.put("count", theaters.size());
-        payload.put("types", typeOptions());
-        payload.put("theaters", theaters);
-        ApiSupport.sendJson(exchange, 200, payload);
+        Map<String, Object> response = new LinkedHashMap<>();
+        response.put("count", theaters.size());
+        response.put("types", TheaterFactory.supportedTypes().stream().map(TypeOption::of).toList());
+        response.put("theaters", theaters);
+        ApiSupport.sendJson(exchange, 200, response);
     }
 
-    private void createTheater(HttpExchange exchange) throws IOException {
-        JsonObject body = ApiSupport.parseObject(ApiSupport.readBody(exchange));
-        TheaterType type = TheaterType.fromLabel(ApiSupport.requiredString(body, "type"));
-        String name = ApiSupport.requiredString(body, "name");
-        String location = ApiSupport.requiredString(body, "location");
-        String id = ApiSupport.optionalString(body, "id");
-        if (id == null) {
-            id = catalog.nextTheaterId();
-        }
+    private void addTheater(HttpExchange exchange) throws IOException {
+        JsonObject body = ApiSupport.readJson(exchange);
+        TheaterType type = TheaterType.fromLabel(JsonUtil.requiredString(body, "type"));
+        String name = JsonUtil.requiredString(body, "name");
+        String location = JsonUtil.requiredString(body, "location");
 
-        TheaterHall hall = TheaterFactory.createTheater(type, id, name, location);
-        catalog.addTheater(hall);
-        ApiSupport.sendJson(exchange, 201, toView(hall));
+        TheaterHall hall = catalog.addTheater(
+                TheaterFactory.createTheater(type, catalog.nextTheaterId(), name, location));
+        ApiSupport.sendJson(exchange, 201, TheaterResponse.of(hall));
     }
 
-    private List<Map<String, Object>> typeOptions() {
-        List<Map<String, Object>> options = new ArrayList<>();
-        for (TheaterType type : TheaterFactory.supportedTypes()) {
-            Map<String, Object> option = new LinkedHashMap<>();
-            option.put("name", type.name());
-            option.put("label", type.getDisplayName());
-            options.add(option);
-        }
-        return options;
-    }
+    /** A hall format the user can choose. */
+    private record TypeOption(String name, String label) {
 
-    private Map<String, Object> toView(TheaterHall hall) {
-        Map<String, Object> view = new LinkedHashMap<>();
-        view.put("id", hall.getId());
-        view.put("name", hall.getName());
-        view.put("location", hall.getLocation());
-        view.put("type", hall.getTheaterType().name());
-        view.put("typeLabel", hall.getTypeLabel());
-        view.put("priceMultiplier", hall.getPriceMultiplier());
-        view.put("rows", hall.getRowCount());
-        view.put("seatsPerRow", hall.getSeatsPerRow());
-        view.put("capacity", hall.getCapacity());
-        view.put("screenSpec", hall.getScreenSpec());
-        return view;
+        static TypeOption of(TheaterType type) {
+            return new TypeOption(type.name(), type.getDisplayName());
+        }
     }
 }

@@ -1,119 +1,42 @@
-
 package com.cineverse.model;
+
+import com.cineverse.util.Validate;
 
 import java.time.Instant;
 import java.util.Objects;
 
 /**
- * Immutable record containing the details of a completed payment.
+ * Proof of a completed payment.
+ *
+ * @param transactionId   unique transaction identifier
+ * @param method          payment method name
+ * @param amount          amount paid in EGP, must be positive
+ * @param maskedReference card, wallet or gift card reference with only the last digits visible
+ * @param timestamp       time the payment completed
+ * @param status          payment status
  */
-public final class PaymentReceipt {
-
-    private final String transactionId;
-    private final String method;
-    private final double amount;
-    private final String maskedReference;
-    private final Instant timestamp;
-    private final String status;
+public record PaymentReceipt(
+        String transactionId,
+        String method,
+        double amount,
+        String maskedReference,
+        Instant timestamp,
+        String status) {
 
     /**
-     * Creates a payment receipt.
+     * Validates the receipt.
      *
-     * @param transactionId unique transaction identifier
-     * @param method payment method name
-     * @param amount amount paid, positive and finite
-     * @param maskedReference masked card, wallet, or gift card reference
-     * @param timestamp time the payment completed
-     * @param status payment status
-     * @throws IllegalArgumentException if a text field is blank or the amount is invalid
-     * @throws NullPointerException if the timestamp is null
+     * @throws IllegalArgumentException if a text is blank or the amount is not positive
+     * @throws NullPointerException     if the timestamp is {@code null}
      */
-    public PaymentReceipt(
-            String transactionId,
-            String method,
-            double amount,
-            String maskedReference,
-            Instant timestamp,
-            String status
-    ) {
-        if (transactionId == null || transactionId.isBlank()) {
-            throw new IllegalArgumentException("Transaction ID is required.");
+    public PaymentReceipt {
+        Validate.requireText(transactionId, "Transaction ID");
+        Validate.requireText(method, "Payment method");
+        Validate.requireText(maskedReference, "Masked reference");
+        Validate.requireText(status, "Payment status");
+        Objects.requireNonNull(timestamp, "Timestamp is required");
+        if (Validate.requireNonNegative(amount, "Amount") == 0) {
+            throw new IllegalArgumentException("Amount must be positive");
         }
-        if (method == null || method.isBlank()) {
-            throw new IllegalArgumentException("Payment method is required.");
-        }
-        if (!Double.isFinite(amount) || amount <= 0) {
-            throw new IllegalArgumentException("Amount must be positive and finite.");
-        }
-        if (maskedReference == null || maskedReference.isBlank()) {
-            throw new IllegalArgumentException("Masked reference is required.");
-        }
-        if (status == null || status.isBlank()) {
-            throw new IllegalArgumentException("Payment status is required.");
-        }
-
-        this.transactionId = transactionId;
-        this.method = method;
-        this.amount = amount;
-        this.maskedReference = maskedReference;
-        this.timestamp = Objects.requireNonNull(
-                timestamp,
-                "Timestamp cannot be null."
-        );
-        this.status = status;
-    }
-
-    /**
-     * Returns the unique transaction identifier.
-     *
-     * @return transaction identifier
-     */
-    public String getTransactionId() {
-        return transactionId;
-    }
-
-    /**
-     * Returns the payment method name.
-     *
-     * @return payment method name
-     */
-    public String getMethod() {
-        return method;
-    }
-
-    /**
-     * Returns the amount paid.
-     *
-     * @return amount paid
-     */
-    public double getAmount() {
-        return amount;
-    }
-
-    /**
-     * Returns the masked payment reference.
-     *
-     * @return masked reference
-     */
-    public String getMaskedReference() {
-        return maskedReference;
-    }
-
-    /**
-     * Returns the time the payment completed.
-     *
-     * @return payment timestamp
-     */
-    public Instant getTimestamp() {
-        return timestamp;
-    }
-
-    /**
-     * Returns the payment status.
-     *
-     * @return payment status
-     */
-    public String getStatus() {
-        return status;
     }
 }

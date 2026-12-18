@@ -16,12 +16,12 @@ class MobileWalletPaymentTest {
         PaymentReceipt receipt = payment.pay(100.0, "Habiba");
 
         assertNotNull(receipt);
-        assertEquals("Mobile Wallet", receipt.getMethod());
-        assertEquals(100.0, receipt.getAmount());
-        assertEquals("SUCCESS", receipt.getStatus());
-        assertEquals("****5678", receipt.getMaskedReference());
-        assertNotNull(receipt.getTransactionId());
-        assertNotNull(receipt.getTimestamp());
+        assertEquals("Mobile Wallet", receipt.method());
+        assertEquals(100.0, receipt.amount());
+        assertEquals("SUCCESS", receipt.status());
+        assertEquals("****5678", receipt.maskedReference());
+        assertNotNull(receipt.transactionId());
+        assertNotNull(receipt.timestamp());
     }
 
     @Test

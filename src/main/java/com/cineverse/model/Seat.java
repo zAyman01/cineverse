@@ -4,16 +4,19 @@ import com.cineverse.pattern.state.AvailableState;
 import com.cineverse.pattern.state.HeldState;
 import com.cineverse.pattern.state.SeatState;
 import com.cineverse.util.PatternTraceLogger;
+import com.cineverse.util.Validate;
 
 import java.time.Clock;
 import java.time.Instant;
 import java.util.Objects;
 
 /**
- * Represents a single physical seat in a {@link Showtime}, delegating lifecycle transitions
- * to its current {@link SeatState}.
+ * One seat of a {@link Showtime}. What may happen to a seat depends on its current
+ * {@link SeatState}, so every action is passed on to the state object.
+ *
+ * <p>A hold that ran out is cleared the next time the seat is used, so no background timer is needed.
  */
-// [Pattern: State - Context] Delegates hold, release, confirmBooking, and cancelBooking to SeatState.
+// [Pattern: State - Context] Passes hold, release, confirm and cancel on to its current SeatState.
 public class Seat {
 
     private final String seatId;
@@ -22,249 +25,244 @@ public class Seat {
     private final SeatTier tier;
     private final Clock clock;
 
-    private SeatState state;
+    private SeatState state = new AvailableState();
     private String heldBySessionId;
     private Instant holdExpiresAt;
     private String bookedBySessionId;
 
     /**
-     * Creates an available seat backed by the system UTC clock.
+     * Creates an available seat that uses the system clock.
      *
-     * @param seatId     seat label (e.g., {@code "C5"}), must not be blank
-     * @param rowLabel   row identifier (e.g., {@code "C"}), must not be blank
-     * @param seatNumber 1-based column number within the row, must be positive
-     * @param tier       seat comfort/pricing tier, must not be {@code null}
+     * @param seatId     seat label, for example {@code "C5"}
+     * @param rowLabel   row letter, for example {@code "C"}
+     * @param seatNumber position within the row, starting at 1
+     * @param tier       comfort and pricing tier
      */
     public Seat(String seatId, String rowLabel, int seatNumber, SeatTier tier) {
         this(seatId, rowLabel, seatNumber, tier, Clock.systemUTC());
     }
 
     /**
-     * Creates an available seat backed by an explicit {@link Clock} (useful for deterministic TTL tests).
+     * Creates an available seat with its own clock, so tests can control when a hold expires.
      *
-     * @param seatId     seat label (e.g., {@code "C5"}), must not be blank
-     * @param rowLabel   row identifier (e.g., {@code "C"}), must not be blank
-     * @param seatNumber 1-based column number within the row, must be positive
-     * @param tier       seat comfort/pricing tier, must not be {@code null}
-     * @param clock      time source for hold expiration checks, must not be {@code null}
+     * @param seatId     seat label, for example {@code "C5"}
+     * @param rowLabel   row letter, for example {@code "C"}
+     * @param seatNumber position within the row, starting at 1
+     * @param tier       comfort and pricing tier
+     * @param clock      time source for hold expiry
      */
     public Seat(String seatId, String rowLabel, int seatNumber, SeatTier tier, Clock clock) {
-        if (seatId == null || seatId.isBlank()) {
-            throw new IllegalArgumentException("Seat ID is required");
-        }
-        if (rowLabel == null || rowLabel.isBlank()) {
-            throw new IllegalArgumentException("Row label is required");
-        }
         if (seatNumber <= 0) {
             throw new IllegalArgumentException("Seat number must be positive, got: " + seatNumber);
         }
-        this.seatId = seatId.trim();
-        this.rowLabel = rowLabel.trim();
+        this.seatId = Validate.requireText(seatId, "Seat ID");
+        this.rowLabel = Validate.requireText(rowLabel, "Row label");
         this.seatNumber = seatNumber;
         this.tier = Objects.requireNonNull(tier, "Seat tier is required");
         this.clock = Objects.requireNonNull(clock, "Clock is required");
-        this.state = new AvailableState();
     }
 
+    // ---------- Actions, decided by the current state ----------
+
     /**
-     * Places or refreshes a temporary hold on this seat for {@code sessionId}.
+     * Reserves the seat for a session for a limited time, or renews its existing hold.
      *
-     * @param sessionId  owning session identifier
-     * @param ttlSeconds hold duration in seconds
+     * @param sessionId  session that wants the seat
+     * @param ttlSeconds how long the hold lasts, in seconds
+     * @throws IllegalArgumentException if the session is blank or the duration is not positive
+     * @throws IllegalStateException    if the seat is booked or held by another session
      */
     public synchronized void hold(String sessionId, long ttlSeconds) {
-        refreshHoldIfExpired();
-        state.hold(this, sessionId, ttlSeconds);
+        String session = Validate.requireText(sessionId, "Session ID");
+        if (ttlSeconds <= 0) {
+            throw new IllegalArgumentException("Hold duration must be positive, got: " + ttlSeconds);
+        }
+        clearExpiredHold();
+        state.hold(this, session, ttlSeconds);
     }
 
     /**
-     * Releases an active hold held by {@code sessionId}.
+     * Gives up a hold, so the seat is available again.
      *
-     * @param sessionId owning session identifier
+     * @param sessionId session that holds the seat
+     * @throws IllegalArgumentException if the session is blank
+     * @throws IllegalStateException    if the session does not hold the seat
      */
     public synchronized void release(String sessionId) {
-        refreshHoldIfExpired();
-        state.release(this, sessionId);
+        String session = Validate.requireText(sessionId, "Session ID");
+        clearExpiredHold();
+        state.release(this, session);
     }
 
     /**
-     * Confirms a booking for the seat currently held by {@code sessionId}.
+     * Turns a hold into a booking.
      *
-     * @param sessionId owning session identifier
+     * @param sessionId session that holds the seat
+     * @throws IllegalArgumentException if the session is blank
+     * @throws IllegalStateException    if the session does not hold the seat
      */
     public synchronized void confirmBooking(String sessionId) {
-        refreshHoldIfExpired();
-        state.confirmBooking(this, sessionId);
+        String session = Validate.requireText(sessionId, "Session ID");
+        clearExpiredHold();
+        state.confirmBooking(this, session);
     }
 
     /**
-     * Cancels a confirmed booking and restores the seat to {@link AvailableState}.
+     * Cancels a booking, so the seat is available again.
+     *
+     * @throws IllegalStateException if the seat is not booked
      */
     public synchronized void cancelBooking() {
-        refreshHoldIfExpired();
+        clearExpiredHold();
         state.cancelBooking(this);
     }
 
+    // ---------- Changes made by the state objects ----------
+
     /**
-     * Checks whether an active {@link HeldState} lock has passed its expiration timestamp and,
-     * if so, resets the seat back to {@link AvailableState}.
+     * Moves the seat to another state and records the change in the pattern trace. Only
+     * {@link SeatState} classes call this.
      *
-     * @return {@code true} if an expired hold was cleared
+     * @param newState state to move to
+     * @param reason   why the state changed, shown in the trace
      */
-    public synchronized boolean refreshHoldIfExpired() {
-        if (state instanceof HeldState && isHoldExpired()) {
-            clearHold();
-            this.state = new AvailableState();
-            PatternTraceLogger.getInstance().record(
-                    "State",
-                    "Seat",
-                    "Seat " + seatId + ": HELD -> AVAILABLE (expired hold cleaned up)"
-            );
-            return true;
-        }
-        return false;
+    public synchronized void changeState(SeatState newState, String reason) {
+        SeatState oldState = state;
+        state = Objects.requireNonNull(newState, "Seat state is required");
+        PatternTraceLogger.getInstance().record("State", oldState.getClass().getSimpleName(),
+                "Seat " + seatId + ": " + oldState.getStateName() + " -> " + newState.getStateName()
+                        + " (" + reason + ")");
     }
 
     /**
-     * Returns the current instant from the seat's configured clock.
+     * Stores which session holds the seat and until when.
      *
-     * @return current instant
+     * @param sessionId session that holds the seat
+     * @param expiresAt time the hold ends
+     */
+    public synchronized void assignHold(String sessionId, Instant expiresAt) {
+        heldBySessionId = sessionId;
+        holdExpiresAt = expiresAt;
+        bookedBySessionId = null;
+    }
+
+    /**
+     * Stores which session booked the seat.
+     *
+     * @param sessionId session that booked the seat
+     */
+    public synchronized void assignBooking(String sessionId) {
+        heldBySessionId = null;
+        holdExpiresAt = null;
+        bookedBySessionId = sessionId;
+    }
+
+    /** Forgets who held or booked the seat. */
+    public synchronized void clearOwner() {
+        heldBySessionId = null;
+        holdExpiresAt = null;
+        bookedBySessionId = null;
+    }
+
+    /**
+     * Returns the current time of the seat's clock.
+     *
+     * @return current time
      */
     public Instant now() {
         return clock.instant();
     }
 
-    /**
-     * Returns {@code true} when {@link #getHoldExpiresAt()} is set and has been reached or passed.
-     *
-     * @return {@code true} if the hold is expired
-     */
-    public synchronized boolean isHoldExpired() {
-        return holdExpiresAt != null && !clock.instant().isBefore(holdExpiresAt);
+    private void clearExpiredHold() {
+        if (state instanceof HeldState && !now().isBefore(holdExpiresAt)) {
+            clearOwner();
+            changeState(new AvailableState(), "hold expired");
+        }
     }
 
-    /**
-     * Updates the current {@link SeatState}. Intended for use by {@link SeatState} implementations.
-     *
-     * @param state new state, must not be {@code null}
-     */
-    public synchronized void setState(SeatState state) {
-        this.state = Objects.requireNonNull(state, "SeatState cannot be null");
-    }
+    // ---------- Information ----------
 
     /**
-     * Assigns temporary hold ownership and expiry timestamp.
+     * Returns the name of the current state.
      *
-     * @param sessionId owning session identifier
-     * @param expiresAt hold expiration instant
-     */
-    public synchronized void assignHold(String sessionId, Instant expiresAt) {
-        this.heldBySessionId = sessionId;
-        this.holdExpiresAt = expiresAt;
-        this.bookedBySessionId = null;
-    }
-
-    /**
-     * Marks the seat as permanently booked by {@code sessionId} and clears hold timestamps.
-     *
-     * @param sessionId booking owner session identifier
-     */
-    public synchronized void markBooked(String sessionId) {
-        this.heldBySessionId = null;
-        this.holdExpiresAt = null;
-        this.bookedBySessionId = sessionId;
-    }
-
-    /**
-     * Clears any hold or booking ownership metadata.
-     */
-    public synchronized void clearHold() {
-        this.heldBySessionId = null;
-        this.holdExpiresAt = null;
-        this.bookedBySessionId = null;
-    }
-
-    /**
-     * Returns the current {@link SeatState} after expiring any stale hold.
-     *
-     * @return current seat state
-     */
-    public synchronized SeatState getState() {
-        refreshHoldIfExpired();
-        return state;
-    }
-
-    /**
-     * Returns the current state name (e.g., {@code "AVAILABLE"}, {@code "HELD"}, {@code "BOOKED"}).
-     *
-     * @return state name
+     * @return {@code "AVAILABLE"}, {@code "HELD"} or {@code "BOOKED"}
      */
     public synchronized String getStateName() {
-        return getState().getStateName();
+        clearExpiredHold();
+        return state.getStateName();
     }
 
     /**
-     * Returns the seat identifier (e.g., {@code "C5"}).
+     * Returns whether the seat can be held right now.
      *
-     * @return seat identifier
+     * @return {@code true} if nobody holds or booked the seat
+     */
+    public boolean isAvailable() {
+        return AvailableState.NAME.equals(getStateName());
+    }
+
+    /**
+     * Returns the session holding the seat.
+     *
+     * @return session identifier, or {@code null} if the seat is not held
+     */
+    public synchronized String getHeldBySessionId() {
+        clearExpiredHold();
+        return heldBySessionId;
+    }
+
+    /**
+     * Returns when the hold ends.
+     *
+     * @return end of the hold, or {@code null} if the seat is not held
+     */
+    public synchronized Instant getHoldExpiresAt() {
+        clearExpiredHold();
+        return holdExpiresAt;
+    }
+
+    /**
+     * Returns the session that booked the seat.
+     *
+     * @return session identifier, or {@code null} if the seat is not booked
+     */
+    public synchronized String getBookedBySessionId() {
+        return bookedBySessionId;
+    }
+
+    /**
+     * Returns the seat label.
+     *
+     * @return label such as {@code "C5"}
      */
     public String getSeatId() {
         return seatId;
     }
 
     /**
-     * Returns the row label (e.g., {@code "C"}).
+     * Returns the row letter.
      *
-     * @return row label
+     * @return letter such as {@code "C"}
      */
     public String getRowLabel() {
         return rowLabel;
     }
 
     /**
-     * Returns the 1-based seat number within its row.
+     * Returns the position within the row.
      *
-     * @return seat number
+     * @return seat number, starting at 1
      */
     public int getSeatNumber() {
         return seatNumber;
     }
 
     /**
-     * Returns the seat comfort and pricing tier.
+     * Returns the comfort and pricing tier.
      *
      * @return seat tier
      */
     public SeatTier getTier() {
         return tier;
-    }
-
-    /**
-     * Returns the session ID currently holding this seat, or {@code null} if not held.
-     *
-     * @return holding session ID or {@code null}
-     */
-    public synchronized String getHeldBySessionId() {
-        refreshHoldIfExpired();
-        return heldBySessionId;
-    }
-
-    /**
-     * Returns the hold expiration instant, or {@code null} if not held.
-     *
-     * @return expiration timestamp or {@code null}
-     */
-    public synchronized Instant getHoldExpiresAt() {
-        refreshHoldIfExpired();
-        return holdExpiresAt;
-    }
-
-    /**
-     * Returns the session ID that booked this seat, or {@code null} if not booked.
-     *
-     * @return booking session ID or {@code null}
-     */
-    public synchronized String getBookedBySessionId() {
-        return bookedBySessionId;
     }
 }

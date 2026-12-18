@@ -1,105 +1,35 @@
-
 package com.cineverse.pattern.strategy;
 
-import com.cineverse.model.SeatTier;
-import com.cineverse.util.PatternTraceLogger;
+import com.cineverse.util.Validate;
 
 /**
- * Applies additional pricing during weekend movie showtimes.
- *
- * @author CineVerse Team
+ * Raises the price of weekend showtimes.
  */
-// [Pattern: Strategy - ConcreteStrategy]
-public class WeekendSurgePricingStrategy implements PricingStrategy {
+// [Pattern: Strategy - ConcreteStrategy] Price rule: regular price x (1 + surgeRate).
+public class WeekendSurgePricingStrategy extends AbstractPricingStrategy {
 
     private final double surgeRate;
 
     /**
-     * Creates a weekend surge pricing strategy.
+     * Creates the strategy.
      *
-     * @param surgeRate the surcharge rate, greater than or equal to zero
+     * @param surgeRate part of the price added on top; {@code 0.20} is 20% more
+     * @throws IllegalArgumentException if the rate is negative or not finite
      */
     public WeekendSurgePricingStrategy(double surgeRate) {
-        if (!Double.isFinite(surgeRate) || surgeRate < 0.0) {
-            throw new IllegalArgumentException(
-                    "Surge rate must be finite and non-negative."
-            );
-        }
-
-        this.surgeRate = surgeRate;
+        super("Weekend Surge Pricing", "Additional ticket pricing for weekend movie showtimes.");
+        this.surgeRate = Validate.requireNonNegative(surgeRate, "Surge rate");
     }
 
-    /**
-     * Returns the name of this pricing strategy.
-     *
-     * @return Weekend Surge Pricing
-     */
+    /** {@inheritDoc} */
     @Override
-    public String getStrategyName() {
-        return "Weekend Surge Pricing";
+    protected double applyRule(double regularPrice) {
+        return regularPrice * (1 + surgeRate);
     }
 
-    /**
-     * Returns a description of weekend surge pricing.
-     *
-     * @return the strategy description
-     */
+    /** {@inheritDoc} */
     @Override
-    public String getDescription() {
-        return "Additional ticket pricing for weekend movie showtimes.";
-    }
-
-    /**
-     * Calculates the increased weekend seat price.
-     *
-     * @param basePrice the base movie ticket price
-     * @param hallMultiplier the theater hall price multiplier
-     * @param seatTier the selected seat category
-     * @return the increased ticket price
-     */
-    @Override
-    public double calculateSeatPrice(
-            double basePrice,
-            double hallMultiplier,
-            SeatTier seatTier
-    ) {
-        if (!Double.isFinite(basePrice) || basePrice < 0.0) {
-            throw new IllegalArgumentException(
-                    "Base price must be finite and non-negative."
-            );
-        }
-
-        if (!Double.isFinite(hallMultiplier) || hallMultiplier < 0.0) {
-            throw new IllegalArgumentException(
-                    "Hall multiplier must be finite and non-negative."
-            );
-        }
-
-        if (seatTier == null) {
-            throw new IllegalArgumentException(
-                    "Seat tier cannot be null."
-            );
-        }
-
-        double regularPrice = basePrice
-                * hallMultiplier
-                * seatTier.getPriceMultiplier();
-
-        double increasedPrice =
-                regularPrice * (1.0 + surgeRate);
-
-        double finalPrice = Math.round(increasedPrice * 100.0) / 100.0;
-
-        PatternTraceLogger.getInstance().record(
-                "Strategy",
-                "WeekendSurgePricingStrategy",
-                "Calculated weekend ticket price: " + finalPrice
-                        + " (basePrice=" + basePrice
-                        + ", hallMultiplier=" + hallMultiplier
-                        + ", seatTier=" + seatTier
-                        + ", surgeRate=" + surgeRate + ")"
-        );
-
-        return finalPrice;
+    protected String describeRule() {
+        return "surgeRate=" + surgeRate;
     }
 }

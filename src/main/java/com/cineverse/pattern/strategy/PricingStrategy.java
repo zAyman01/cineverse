@@ -1,44 +1,36 @@
-
 package com.cineverse.pattern.strategy;
 
 import com.cineverse.model.SeatTier;
 
 /**
- * Defines interchangeable pricing algorithms for CineVerse tickets.
- *
- * <p>Each implementation applies a different pricing rule
- * considering the base price, hall multiplier, and seat tier.
- *
- * @author CineVerse Team
+ * A rule for calculating the price of one seat. The customer chooses a strategy at checkout, so
+ * the rule can change without changing the booking code.
  */
-// [Pattern: Strategy - Strategy Interface]
+// [Pattern: Strategy - Strategy Interface] Implemented by every pricing rule.
 public interface PricingStrategy {
 
     /**
-     * Returns the name of the pricing strategy.
+     * Returns the name shown to the user.
      *
-     * @return the strategy display name
+     * @return strategy name
      */
     String getStrategyName();
 
     /**
-     * Returns a description of the pricing strategy.
+     * Returns a short explanation shown to the user.
      *
-     * @return the strategy description
+     * @return strategy description
      */
     String getDescription();
 
     /**
-     * Calculates the final price of a seat.
+     * Calculates the price of one seat.
      *
-     * @param basePrice the base movie ticket price
-     * @param hallMultiplier the theater hall price multiplier
-     * @param seatTier the selected seat category
-     * @return the calculated seat price
+     * @param basePrice      movie price including the genre surcharge
+     * @param hallMultiplier price multiplier of the hall
+     * @param seatTier       comfort tier of the seat
+     * @return the price in EGP, rounded to two decimal places
+     * @throws IllegalArgumentException if a number is negative or not finite, or the tier is missing
      */
-    double calculateSeatPrice(
-            double basePrice,
-            double hallMultiplier,
-            SeatTier seatTier
-    );
+    double calculateSeatPrice(double basePrice, double hallMultiplier, SeatTier seatTier);
 }

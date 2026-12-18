@@ -1,6 +1,6 @@
 package com.cineverse.model.movie;
 
-import java.util.Locale;
+import com.cineverse.util.EnumLabels;
 
 /**
  * Genres supported by the CineVerse catalog.
@@ -50,21 +50,11 @@ public enum MovieGenre {
     /**
      * Resolves a genre from a request value such as {@code "sci-fi"}, {@code "SCI_FI"} or {@code "Sci-Fi"}.
      *
-     * @param raw genre text supplied by the caller
+     * @param text genre text supplied by the caller
      * @return the matching genre
      * @throws IllegalArgumentException if the value does not name a supported genre
      */
-    public static MovieGenre fromLabel(String raw) {
-        if (raw == null || raw.isBlank()) {
-            throw new IllegalArgumentException("Movie genre is required");
-        }
-        String trimmed = raw.trim();
-        String normalized = trimmed.toUpperCase(Locale.ROOT).replace('-', '_').replace(' ', '_');
-        for (MovieGenre genre : values()) {
-            if (genre.name().equals(normalized) || genre.displayName.equalsIgnoreCase(trimmed)) {
-                return genre;
-            }
-        }
-        throw new IllegalArgumentException("Unsupported movie genre: " + raw);
+    public static MovieGenre fromLabel(String text) {
+        return EnumLabels.find(values(), MovieGenre::getDisplayName, text, "Movie genre");
     }
 }

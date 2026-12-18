@@ -16,12 +16,12 @@ class GiftCardPaymentTest {
         PaymentReceipt receipt = payment.pay(150.0, "Habiba");
 
         assertNotNull(receipt);
-        assertEquals("Gift Card", receipt.getMethod());
-        assertEquals(150.0, receipt.getAmount());
-        assertEquals("SUCCESS", receipt.getStatus());
-        assertEquals("****1234", receipt.getMaskedReference());
-        assertNotNull(receipt.getTransactionId());
-        assertNotNull(receipt.getTimestamp());
+        assertEquals("Gift Card", receipt.method());
+        assertEquals(150.0, receipt.amount());
+        assertEquals("SUCCESS", receipt.status());
+        assertEquals("****1234", receipt.maskedReference());
+        assertNotNull(receipt.transactionId());
+        assertNotNull(receipt.timestamp());
         assertEquals(350.0, payment.getBalance(), 0.001);
     }
 

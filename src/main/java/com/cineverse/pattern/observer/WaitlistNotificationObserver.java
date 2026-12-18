@@ -1,6 +1,7 @@
 package com.cineverse.pattern.observer;
 
 import com.cineverse.util.PatternTraceLogger;
+import com.cineverse.util.Validate;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -28,8 +29,8 @@ public class WaitlistNotificationObserver implements BookingObserver {
      * @return true if the session was added, false if it was already waiting
      */
     public synchronized boolean join(String showtimeId, String sessionId) {
-        String normalizedShowtime = requireText(showtimeId, "Showtime id");
-        String normalizedSession = requireText(sessionId, "Session id");
+        String normalizedShowtime = Validate.requireText(showtimeId, "Showtime ID");
+        String normalizedSession = Validate.requireText(sessionId, "Session ID");
         boolean added = waitlists.computeIfAbsent(normalizedShowtime, k -> new LinkedHashSet<>())
                 .add(normalizedSession);
         if (added) {
@@ -114,12 +115,5 @@ public class WaitlistNotificationObserver implements BookingObserver {
             PatternTraceLogger.getInstance().record("Observer", "WaitlistNotificationObserver",
                     event.type() + " for " + event.showtimeId() + ", alerted " + notified + " waiting sessions");
         }
-    }
-
-    private static String requireText(String value, String name) {
-        if (value == null || value.isBlank()) {
-            throw new IllegalArgumentException(name + " is required");
-        }
-        return value.trim();
     }
 }

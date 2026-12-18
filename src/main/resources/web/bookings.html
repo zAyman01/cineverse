@@ -2,129 +2,74 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>CineVerse — My Bookings &amp; Ticket Customizer</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>My Bookings | CineVerse</title>
+  <link rel="icon" href="/favicon.svg">
   <link rel="stylesheet" href="/css/styles.css">
-  <link rel="stylesheet" href="/css/bookings.css">
 </head>
 <body>
-  <div class="backdrop-glow" aria-hidden="true"></div>
-
-  <header class="topbar">
-    <a class="brand" href="/">
-      <span class="brand-mark">CV</span>
-      <div>
-        <div class="brand-name">CineVerse</div>
-        <div class="brand-tag">Bookings &amp; Ticket Add-ons</div>
-      </div>
-    </a>
-
-    <nav class="main-nav" aria-label="Main">
-      <a href="/catalog.html">Catalog</a>
-      <a href="/">Seat Map &amp; Checkout</a>
+  <header class="site-header">
+    <a class="brand" href="/catalog.html">CineVerse</a>
+    <nav aria-label="Main">
+      <a href="/catalog.html">Movies</a>
+      <a href="/">Book seats</a>
       <a href="/bookings.html" aria-current="page">My Bookings</a>
     </nav>
-
-    <div class="topbar-actions">
-      <div class="status-pill" id="status-pill" role="status" aria-live="polite">
-        <span class="status-dot"></span>
-        <span id="status-text">Loading bookings...</span>
-      </div>
-    </div>
+    <button class="button" id="inspector-toggle" type="button" aria-expanded="false">Under the hood</button>
   </header>
 
-  <main class="container">
-    <section class="hero">
-      <span class="eyebrow">DECORATOR &amp; BUILDER WORKSPACE</span>
-      <h1>Create bookings, customize ticket add-ons, and print receipts</h1>
-      <p class="hero-copy">
-        Reservations are built and validated on the Java backend with <code>BookingBuilder</code>,
-        upgraded dynamically via <code>TicketDecorator</code> add-ons, and transitioned through
-        <code>PENDING</code>, <code>CONFIRMED</code>, and <code>CANCELLED</code>.
-      </p>
-    </section>
+  <main>
+    <div class="page-heading">
+      <div>
+        <h1>My Bookings</h1>
+        <p id="booking-summary" role="status">Loading bookings</p>
+      </div>
+      <button class="button" id="open-booking-form" type="button">New unpaid booking</button>
+    </div>
 
-    <section class="section booking-layout">
-      <article class="panel-card">
-        <div class="section-header">
-          <h2>Create Booking</h2>
-          <p>Assemble a new pending reservation via <code>POST /api/bookings</code>.</p>
-        </div>
-
-        <form id="booking-form" class="booking-form">
-          <label class="field">
-            <span class="field-label">Customer Name</span>
-            <input name="customerName" type="text" placeholder="e.g. Fatma Rashedy" required maxlength="80">
-          </label>
-
-          <label class="field">
-            <span class="field-label">Movie Title</span>
-            <input id="movie-input" name="movieName" list="catalog-movies" type="text" placeholder="Select or type a movie" required maxlength="100">
-            <datalist id="catalog-movies"></datalist>
-          </label>
-
-          <div class="field-row">
-            <label class="field">
-              <span class="field-label">Seat</span>
-              <input name="seatNumber" type="text" placeholder="e.g. C5" required maxlength="16">
-            </label>
-
-            <label class="field">
-              <span class="field-label">Base Price (EGP)</span>
-              <input id="base-price-input" name="basePrice" type="number" min="0" max="5000" step="0.5" value="120" required>
-            </label>
-          </div>
-
-          <label class="field">
-            <span class="field-label">Payment Method</span>
-            <select name="paymentMethod" required>
-              <option value="Credit Card">Credit Card</option>
-              <option value="Mobile Wallet">Mobile Wallet</option>
-              <option value="Gift Card">Gift Card</option>
-              <option value="Cash">Cash</option>
-            </select>
-          </label>
-
-          <p class="form-message" id="booking-message" role="status" aria-live="polite"></p>
-          <button class="btn btn-primary" type="submit">Create Booking</button>
-        </form>
-      </article>
-
-      <article class="panel-card">
-        <div class="section-header section-header-row">
-          <div>
-            <h2>My Bookings</h2>
-            <p>All totals and status transitions come directly from the Java server.</p>
-          </div>
-          <span class="booking-count" id="booking-count">0 bookings</span>
-        </div>
-
-        <p class="form-message" id="list-message" role="status" aria-live="polite"></p>
-
-        <div class="booking-list" id="booking-list">
-          <div class="loading-card">Loading bookings from <code>/api/bookings</code>...</div>
-        </div>
-      </article>
-    </section>
+    <p class="message" id="list-message" role="status"></p>
+    <div class="ticket-list" id="booking-list"></div>
   </main>
 
-  <footer class="footer">
-    <span>CineVerse &bull; Movie Ticket Booking System</span>
-    <span>Bookings, Decorator add-ons &amp; printable tickets served by Java</span>
-  </footer>
+  <footer class="site-footer">CineVerse, a movie ticket booking system written in Java.</footer>
 
-  <dialog id="ticket-modal" class="ticket-modal">
-    <form method="dialog" class="modal-close-form">
-      <button class="modal-close" value="close" aria-label="Close printable ticket">&times;</button>
-    </form>
-    <h2>Printable Ticket</h2>
-    <p class="modal-copy">Generated by <code>PrintableTicket</code> via <code>GET /api/bookings/{id}/ticket</code>.</p>
-    <pre id="ticket-preview" class="ticket-preview"></pre>
-    <div class="modal-actions">
-      <button class="btn btn-primary" id="print-ticket-btn" type="button">Print</button>
+  <dialog id="booking-dialog" aria-labelledby="booking-dialog-title">
+    <div class="dialog-heading">
+      <h2 id="booking-dialog-title">New unpaid booking</h2>
+      <form method="dialog"><button class="button">Close</button></form>
     </div>
+    <p class="hint">Write down a booking now and pay at the box office. It does not hold a seat on the seat map.</p>
+    <form id="booking-form">
+      <label class="field">Customer name <input name="customerName" type="text" maxlength="80" required></label>
+      <label class="field">Movie
+        <input name="movieName" type="text" list="movie-titles" maxlength="100" required></label>
+      <datalist id="movie-titles"></datalist>
+      <label class="field">Seat <input name="seatNumber" type="text" maxlength="16" placeholder="C5" required></label>
+      <label class="field">Ticket price in EGP
+        <input name="basePrice" type="number" min="0" max="5000" step="0.5" required></label>
+      <label class="field">Pay with
+        <select name="paymentMethod">
+          <option>Cash</option>
+          <option>Credit Card</option>
+          <option>Mobile Wallet</option>
+          <option>Gift Card</option>
+        </select>
+      </label>
+      <button class="button primary" type="submit">Create booking</button>
+      <p class="message" role="status"></p>
+    </form>
+  </dialog>
+
+  <dialog id="ticket-dialog" aria-labelledby="ticket-dialog-title">
+    <div class="dialog-heading">
+      <h2 id="ticket-dialog-title">Your ticket</h2>
+      <form method="dialog"><button class="button">Close</button></form>
+    </div>
+    <pre id="ticket-text"></pre>
+    <button class="button primary" id="print-ticket" type="button">Print</button>
   </dialog>
 
   <script type="module" src="/js/bookings.js"></script>
+  <script type="module" src="/js/inspector.js"></script>
 </body>
 </html>

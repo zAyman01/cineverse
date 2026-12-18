@@ -3,22 +3,24 @@ package com.cineverse.model;
 import com.cineverse.model.movie.Movie;
 import com.cineverse.model.theater.TheaterHall;
 import com.cineverse.model.theater.TheaterType;
+import com.cineverse.util.Money;
+import com.cineverse.util.Validate;
 
-import java.time.Clock;
 import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.LinkedHashMap;
+import java.util.Locale;
 import java.util.Map;
 import java.util.NoSuchElementException;
 import java.util.Objects;
-import java.util.Optional;
 
 /**
- * Scheduled movie screening linking a {@link Movie}, a {@link TheaterHall}, a start time,
- * and the live {@link Seat} grid for that hall.
+ * One screening: a {@link Movie} in a {@link TheaterHall} at a start time, with its own seats.
  */
 public class Showtime {
+
+    private static final int ACCESSIBLE_SEATS = 2;
 
     private final String id;
     private final Movie movie;
@@ -27,173 +29,121 @@ public class Showtime {
     private final Map<String, Seat> seats;
 
     /**
-     * Creates a showtime using the system UTC clock for seat hold expiration checks.
+     * Creates a showtime with every seat available.
      *
-     * @param id          unique showtime identifier (e.g., {@code "ST-001"}), must not be blank
-     * @param movie       scheduled movie, must not be {@code null}
-     * @param theaterHall hosting theater hall, must not be {@code null}
-     * @param startsAt    screening start date-time, must not be {@code null}
+     * @param id          unique identifier, for example {@code "ST-001"}
+     * @param movie       movie to show
+     * @param theaterHall hall that shows it
+     * @param startsAt    start date and time
      */
     public Showtime(String id, Movie movie, TheaterHall theaterHall, LocalDateTime startsAt) {
-        this(id, movie, theaterHall, startsAt, Clock.systemUTC());
-    }
-
-    /**
-     * Creates a showtime using an explicit {@link Clock} for all generated {@link Seat} instances.
-     *
-     * @param id          unique showtime identifier, must not be blank
-     * @param movie       scheduled movie, must not be {@code null}
-     * @param theaterHall hosting theater hall, must not be {@code null}
-     * @param startsAt    screening start date-time, must not be {@code null}
-     * @param clock       clock passed to each generated {@link Seat}, must not be {@code null}
-     */
-    public Showtime(String id, Movie movie, TheaterHall theaterHall, LocalDateTime startsAt, Clock clock) {
-        if (id == null || id.isBlank()) {
-            throw new IllegalArgumentException("Showtime ID is required");
-        }
-        this.id = id.trim();
+        this.id = Validate.requireText(id, "Showtime ID");
         this.movie = Objects.requireNonNull(movie, "Movie is required");
         this.theaterHall = Objects.requireNonNull(theaterHall, "Theater hall is required");
         this.startsAt = Objects.requireNonNull(startsAt, "Start time is required");
-        Objects.requireNonNull(clock, "Clock is required");
-        this.seats = buildSeatMap(theaterHall, clock);
+        this.seats = createSeats(theaterHall);
     }
 
-    private static Map<String, Seat> buildSeatMap(TheaterHall hall, Clock clock) {
-        int rows = hall.getRowCount();
-        int cols = hall.getSeatsPerRow();
-        Map<String, Seat> map = new LinkedHashMap<>(rows * cols);
-        for (int r = 0; r < rows; r++) {
-            String rowLabel = Character.toString((char) ('A' + r));
-            for (int c = 1; c <= cols; c++) {
-                String seatId = rowLabel + c;
-                SeatTier tier = resolveTier(hall.getTheaterType(), r, rows, c);
-                map.put(seatId, new Seat(seatId, rowLabel, c, tier, clock));
+    private static Map<String, Seat> createSeats(TheaterHall hall) {
+        Map<String, Seat> seats = new LinkedHashMap<>();
+        for (int rowIndex = 0; rowIndex < hall.getRowCount(); rowIndex++) {
+            String rowLabel = TheaterHall.rowLabel(rowIndex);
+            for (int seatNumber = 1; seatNumber <= hall.getSeatsPerRow(); seatNumber++) {
+                String seatId = rowLabel + seatNumber;
+                seats.put(seatId, new Seat(seatId, rowLabel, seatNumber, chooseTier(hall, rowIndex, seatNumber)));
             }
         }
-        return Collections.unmodifiableMap(map);
+        return Collections.unmodifiableMap(seats);
     }
 
-    private static SeatTier resolveTier(TheaterType type, int rowIndex, int totalRows, int colNumber) {
-        if (rowIndex == 0 && colNumber <= 2) {
+    /** First two seats are accessible, VIP halls have only recliners, and other halls end with a recliner and a couple row. */
+    private static SeatTier chooseTier(TheaterHall hall, int rowIndex, int seatNumber) {
+        int lastRow = hall.getRowCount() - 1;
+        if (rowIndex == 0 && seatNumber <= ACCESSIBLE_SEATS) {
             return SeatTier.ACCESSIBLE;
         }
-        if (type == TheaterType.VIP) {
+        if (hall.getTheaterType() == TheaterType.VIP || rowIndex == lastRow - 1) {
             return SeatTier.VIP_RECLINER;
         }
-        if (rowIndex == totalRows - 1) {
-            return SeatTier.COUPLE;
-        }
-        if (rowIndex == totalRows - 2) {
-            return SeatTier.VIP_RECLINER;
-        }
-        return SeatTier.STANDARD;
+        return rowIndex == lastRow ? SeatTier.COUPLE : SeatTier.STANDARD;
     }
 
     /**
-     * Returns the unique showtime identifier.
+     * Returns a seat by its label, ignoring case.
      *
-     * @return showtime ID
+     * @param seatId seat label, for example {@code "C5"}
+     * @return the seat
+     * @throws IllegalArgumentException if the label is blank
+     * @throws NoSuchElementException   if the hall has no such seat
+     */
+    public Seat requireSeat(String seatId) {
+        Seat seat = seats.get(Validate.requireText(seatId, "Seat ID").toUpperCase(Locale.ROOT));
+        if (seat == null) {
+            throw new NoSuchElementException("Unknown seat '" + seatId + "' in showtime " + id);
+        }
+        return seat;
+    }
+
+    /**
+     * Returns the price of a standard seat: movie price with surcharge x hall multiplier.
+     *
+     * @return price in EGP, rounded to two decimal places
+     */
+    public double getBaseTicketPrice() {
+        return Money.round(movie.getPriceWithSurcharge() * theaterHall.getPriceMultiplier());
+    }
+
+    /**
+     * Returns the number of seats nobody holds or booked.
+     *
+     * @return available seat count
+     */
+    public int getAvailableSeatCount() {
+        return (int) seats.values().stream().filter(Seat::isAvailable).count();
+    }
+
+    /**
+     * Returns every seat, row by row.
+     *
+     * @return read-only collection of seats
+     */
+    public Collection<Seat> getSeats() {
+        return seats.values();
+    }
+
+    /**
+     * Returns the showtime identifier.
+     *
+     * @return identifier such as {@code "ST-001"}
      */
     public String getId() {
         return id;
     }
 
     /**
-     * Returns the scheduled movie.
+     * Returns the movie.
      *
-     * @return movie entity
+     * @return movie that is shown
      */
     public Movie getMovie() {
         return movie;
     }
 
     /**
-     * Returns the hosting theater hall.
+     * Returns the hall.
      *
-     * @return theater hall entity
+     * @return hall that shows the movie
      */
     public TheaterHall getTheaterHall() {
         return theaterHall;
     }
 
     /**
-     * Returns the screening start date and time.
+     * Returns the start time.
      *
-     * @return start date-time
+     * @return start date and time
      */
     public LocalDateTime getStartsAt() {
         return startsAt;
-    }
-
-    /**
-     * Returns an unmodifiable view of all seats keyed by seat ID in row-major order.
-     *
-     * @return seat map
-     */
-    public Map<String, Seat> getSeats() {
-        return seats;
-    }
-
-    /**
-     * Returns all seats in row-major order.
-     *
-     * @return collection of seats
-     */
-    public Collection<Seat> getSeatList() {
-        return seats.values();
-    }
-
-    /**
-     * Looks up a seat by its label (e.g., {@code "C5"}), case-insensitively.
-     *
-     * @param seatId seat identifier
-     * @return matching seat if present
-     */
-    public Optional<Seat> findSeat(String seatId) {
-        if (seatId == null || seatId.isBlank()) {
-            return Optional.empty();
-        }
-        return Optional.ofNullable(seats.get(seatId.trim().toUpperCase()));
-    }
-
-    /**
-     * Returns a seat by its label or throws {@link NoSuchElementException} if absent.
-     *
-     * @param seatId seat identifier
-     * @return matching seat
-     * @throws NoSuchElementException if no seat matches {@code seatId}
-     */
-    public Seat requireSeat(String seatId) {
-        return findSeat(seatId)
-                .orElseThrow(() -> new NoSuchElementException("Unknown seat '" + seatId + "' in showtime " + id));
-    }
-
-    /**
-     * Computes the showtime's base ticket price combining movie base price, hall multiplier,
-     * and genre surcharge, rounded to two decimal places.
-     *
-     * @return base ticket price for a standard seat
-     */
-    public double getBaseTicketPrice() {
-        double raw = movie.getBasePrice()
-                * theaterHall.getPriceMultiplier()
-                * (1.0 + movie.getGenreSurcharge());
-        return Math.round(raw * 100.0) / 100.0;
-    }
-
-    /**
-     * Counts seats currently in the {@code AVAILABLE} state (cleaning up expired holds first).
-     *
-     * @return available seat count
-     */
-    public int getAvailableSeatCount() {
-        int available = 0;
-        for (Seat seat : seats.values()) {
-            if ("AVAILABLE".equals(seat.getStateName())) {
-                available++;
-            }
-        }
-        return available;
     }
 }

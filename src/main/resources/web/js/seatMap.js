@@ -1,237 +1,210 @@
 /**
- * Interactive seat map. The server owns every seat state (SeatState pattern); this module only draws
- * the latest grid, sends hold and release requests, and counts down the holds of this session.
+ * Seat map. The server decides the state of every seat. This module draws the seats, sends hold and
+ * release requests, and counts down the holds of this customer.
  */
-import { api, formatPrice, sessionId, textElement } from "./api.js";
+import { api, sessionId } from "./api.js";
+import { byId, create, formatPrice, formatStart, showError, showMessage } from "./dom.js";
+import { SEAT_TIERS } from "./labels.js";
+import { onConnected, onLiveEvent } from "./liveEvents.js";
 
-export const TIER_LABELS = {
-  STANDARD: "Standard",
-  VIP_RECLINER: "VIP recliner",
-  ACCESSIBLE: "Accessible",
-  COUPLE: "Couple loveseat",
-};
-
-const STATE_LABELS = {
+/** What a seat looks like to this customer. Also used as CSS class `seat-<status>`. */
+const STATUS_LABELS = {
   available: "available",
   mine: "held by you",
-  other: "held by another customer",
+  other: "held by someone else",
   booked: "booked",
 };
 
-const view = {
-  showtime: document.getElementById("showtime-select"),
-  grid: document.getElementById("seat-grid"),
-  holds: document.getElementById("hold-list"),
-  message: document.getElementById("seat-message"),
-};
+const showtimeSelect = byId("showtime-select");
+const seatMessage = byId("seat-message");
 
+let showtimes = [];
 let showtimeId = "";
 let seats = [];
-let selectionKey = "";
 let latestRefresh = 0;
+let lastSelection = "";
 const seatButtons = new Map();
-const busySeats = new Set();
+const seatsBeingChanged = new Set();
 const selectionListeners = [];
 
-/** Calls the listener with `{ showtimeId, seatIds }` whenever the seats held by this session change. */
+/** Calls the listener with `{ showtimeId, seatIds }` whenever the seats of this customer change. */
 export function onSelectionChange(listener) {
   selectionListeners.push(listener);
 }
 
-/** Returns the ID of the showtime whose seats are shown, or an empty string before one is loaded. */
+/** Returns the ID of the showtime on screen, or an empty text while nothing is loaded. */
 export function selectedShowtimeId() {
   return showtimeId;
 }
 
-/** Reloads the grid from the server. Only the newest of several overlapping reloads is drawn. */
+/** Loads the seats again. When several loads overlap, only the newest one is drawn. */
 export async function refreshSeats() {
   if (!showtimeId) {
     return;
   }
   const refresh = ++latestRefresh;
-  const requested = showtimeId;
   try {
-    const payload = await api.seats(requested);
+    const answer = await api.seats(showtimeId);
     if (refresh === latestRefresh) {
-      seats = payload.seats;
-      render();
+      seats = answer.seats;
+      drawSeats();
     }
   } catch (error) {
     if (refresh === latestRefresh) {
-      showMessage(error.message);
+      showError(seatMessage, error);
     }
   }
 }
 
-function seatState(seat) {
+// ---------- Choosing a showtime ----------
+
+async function loadShowtimes() {
+  try {
+    showtimes = (await api.showtimes()).showtimes;
+  } catch (error) {
+    byId("showtime-details").textContent = error.message;
+    return;
+  }
+  if (showtimes.length === 0) {
+    byId("showtime-details").textContent = "No showtimes yet. Schedule one on the Movies page.";
+    return;
+  }
+  showtimeSelect.replaceChildren(...showtimes.map((showtime) =>
+    new Option(`${showtime.movieTitle}, ${formatStart(showtime.startsAt)}`, showtime.id)));
+  const linkedId = new URLSearchParams(location.search).get("showtime");
+  await selectShowtime(showtimes.find((showtime) => showtime.id === linkedId) ?? showtimes[0]);
+}
+
+async function selectShowtime(showtime) {
+  showtimeId = showtime.id;
+  showtimeSelect.value = showtime.id;
+  byId("showtime-title").textContent = showtime.movieTitle;
+  byId("showtime-details").textContent = `${formatStart(showtime.startsAt)} in ${showtime.theaterName} `
+    + `(${showtime.theaterTypeLabel}), ${showtime.location}. Seats from ${formatPrice(showtime.price)}.`;
+  showMessage(seatMessage, "");
+  // Keeps the choice when the page is reloaded.
+  history.replaceState(null, "", `?showtime=${showtime.id}${location.hash}`);
+
+  seats = [];
+  drawSeats();
+  await refreshSeats();
+}
+
+// ---------- Drawing ----------
+
+function seatStatus(seat) {
   if (seat.state === "HELD") {
     return seat.heldBySessionId === sessionId() ? "mine" : "other";
   }
   return seat.state === "BOOKED" ? "booked" : "available";
 }
 
-function heldByMe() {
-  return seats.filter((seat) => seatState(seat) === "mine");
+const mySeats = () => seats.filter((seat) => seatStatus(seat) === "mine");
+
+function drawSeats() {
+  const sameSeats = seats.length === seatButtons.size && seats.every((seat) => seatButtons.has(seat.seatId));
+  if (!sameSeats) {
+    createSeatButtons();
+  }
+  // Existing buttons are only updated, so a refresh never moves the keyboard focus.
+  for (const seat of seats) {
+    const status = seatStatus(seat);
+    const button = seatButtons.get(seat.seatId);
+    const label = `Seat ${seat.seatId}, ${SEAT_TIERS[seat.tier]}, ${STATUS_LABELS[status]}`;
+    button.className = `seat tier-${seat.tier} seat-${status}`;
+    button.title = label;
+    button.setAttribute("aria-label", label);
+    button.setAttribute("aria-pressed", status === "mine");
+    button.setAttribute("aria-disabled", status === "other" || status === "booked");
+  }
+  drawMySeats();
+  reportSelection();
 }
 
-function buildGrid() {
+function createSeatButtons() {
   seatButtons.clear();
   const rows = new Map();
   for (const seat of seats) {
     if (!rows.has(seat.row)) {
-      const row = document.createElement("div");
-      row.className = "seat-row";
-      row.append(textElement("span", seat.row, "seat-row-label"));
-      rows.set(seat.row, row);
+      rows.set(seat.row, create("div", { className: "seat-row" },
+        create("span", { className: "seat-row-label" }, seat.row)));
     }
-    const button = textElement("button", seat.column);
-    button.type = "button";
-    button.addEventListener("click", () => toggleSeat(seat.seatId));
+    const button = create("button", { type: "button", onclick: () => toggleSeat(seat.seatId) }, seat.column);
     seatButtons.set(seat.seatId, button);
     rows.get(seat.row).append(button);
   }
-  view.grid.replaceChildren(...rows.values());
+  byId("seat-grid").replaceChildren(...rows.values());
 }
 
-// Existing buttons are updated in place, so a refresh never moves the keyboard focus.
-function render() {
-  if (seats.length !== seatButtons.size || seats.some((seat) => !seatButtons.has(seat.seatId))) {
-    buildGrid();
-  }
-  for (const seat of seats) {
-    const state = seatState(seat);
-    const button = seatButtons.get(seat.seatId);
-    const label = `Seat ${seat.seatId}, ${TIER_LABELS[seat.tier] ?? seat.tier}, ${STATE_LABELS[state]}`;
-    button.className = `seat tier-${seat.tier} seat-${state}`;
-    button.title = label;
-    button.setAttribute("aria-label", label);
-    button.setAttribute("aria-pressed", String(state === "mine"));
-    button.setAttribute("aria-disabled", String(state === "other" || state === "booked"));
-  }
-  renderHolds();
-  notifySelection();
+function drawMySeats() {
+  const items = mySeats().map((seat) => create("li", { className: "held-seat" }, seat.seatId, createTimer(seat)));
+  byId("hold-list").replaceChildren(...(items.length > 0
+    ? items
+    : [create("li", { className: "hint" }, "Click a seat to hold it for five minutes. Click it again to release it.")]));
 }
 
-function renderHolds() {
-  const held = heldByMe();
-  if (held.length === 0) {
-    view.holds.replaceChildren(textElement("li", "No seats held. Click an available seat to hold it."));
-    return;
-  }
-  view.holds.replaceChildren(...held.map((seat) => {
-    const item = textElement("li", `${seat.seatId} `, "hold-chip");
-    const timer = textElement("time", formatRemaining(seat));
-    timer.dataset.seat = seat.seatId;
-    item.append(timer);
-    return item;
-  }));
+function createTimer(seat) {
+  const seconds = secondsLeft(seat);
+  const text = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
+  return create("time", { className: seconds <= 60 ? "expiring" : "" }, text);
 }
 
-function remainingSeconds(seat) {
+function secondsLeft(seat) {
   return Math.max(0, Math.ceil((Date.parse(seat.holdExpiresAt) - Date.now()) / 1000));
 }
 
-function formatRemaining(seat) {
-  const seconds = remainingSeconds(seat);
-  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
-}
-
-function tick() {
-  const held = heldByMe();
-  for (const seat of held) {
-    const timer = view.holds.querySelector(`[data-seat="${CSS.escape(seat.seatId)}"]`);
-    if (timer) {
-      timer.textContent = formatRemaining(seat);
-      timer.classList.toggle("expiring", remainingSeconds(seat) <= 60);
-    }
-  }
-  if (held.some((seat) => remainingSeconds(seat) === 0)) {
-    showMessage("Your hold expired. Please choose your seats again.");
-  }
-  // The server publishes no event when a hold runs out, so this also covers other customers' holds.
-  if (seats.some((seat) => seat.state === "HELD" && remainingSeconds(seat) === 0)) {
-    refreshSeats();
-  }
-}
+// ---------- Changing seats ----------
 
 async function toggleSeat(seatId) {
-  const seat = seats.find((candidate) => candidate.seatId === seatId);
-  const state = seatState(seat);
-  if (busySeats.has(seatId) || state === "other" || state === "booked") {
+  const status = seatStatus(seats.find((seat) => seat.seatId === seatId));
+  if (seatsBeingChanged.has(seatId) || status === "other" || status === "booked") {
     return;
   }
-  busySeats.add(seatId);
-  showMessage("");
+  seatsBeingChanged.add(seatId);
+  showMessage(seatMessage, "");
   try {
-    await (state === "mine" ? api.releaseSeats : api.holdSeats)(showtimeId, [seatId]);
+    await (status === "mine" ? api.releaseSeat(showtimeId, seatId) : api.holdSeat(showtimeId, seatId));
   } catch (error) {
-    showMessage(error.message);
+    showError(seatMessage, error);
   } finally {
-    busySeats.delete(seatId);
+    seatsBeingChanged.delete(seatId);
   }
-  // Also after a failure, because it usually means another customer changed the seat.
+  // Also after an error, because it usually means someone else took the seat.
   await refreshSeats();
 }
 
-function notifySelection() {
-  const selection = { showtimeId, seatIds: heldByMe().map((seat) => seat.seatId) };
-  const key = JSON.stringify(selection);
-  if (key !== selectionKey) {
-    selectionKey = key;
+function reportSelection() {
+  const selection = { showtimeId, seatIds: mySeats().map((seat) => seat.seatId) };
+  const text = JSON.stringify(selection);
+  if (text !== lastSelection) {
+    lastSelection = text;
     selectionListeners.forEach((listener) => listener(selection));
   }
 }
 
-function showMessage(text) {
-  view.message.textContent = text;
-}
-
-export function formatStart(startsAt) {
-  return new Date(startsAt).toLocaleString("en-GB", {
-    weekday: "short", day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit",
-  });
-}
-
-function describeShowtime(showtime) {
-  return `${showtime.movieTitle} · ${showtime.theaterName} · ${formatStart(showtime.startsAt)} · from ${formatPrice(showtime.price)}`;
-}
-
-async function selectShowtime(id) {
-  showtimeId = id;
-  seats = [];
-  showMessage("");
-  render();
-  // Keeps the choice when the page is reloaded.
-  const url = new URL(location.href);
-  url.searchParams.set("showtime", id);
-  history.replaceState(null, "", url);
-  await refreshSeats();
-}
-
-async function init() {
-  try {
-    const { showtimes } = await api.showtimes();
-    if (showtimes.length === 0) {
-      view.showtime.replaceChildren(new Option("No showtimes scheduled", ""));
-      return;
-    }
-    view.showtime.replaceChildren(
-      ...showtimes.map((showtime) => new Option(describeShowtime(showtime), showtime.id)));
-    const linked = new URLSearchParams(location.search).get("showtime");
-    const selected = showtimes.find((showtime) => showtime.id === linked) ?? showtimes[0];
-    view.showtime.value = selected.id;
-    await selectShowtime(selected.id);
-  } catch (error) {
-    view.showtime.replaceChildren(new Option("Unable to load showtimes", ""));
-    showMessage(error.message);
+function updateTimers() {
+  const held = mySeats();
+  if (held.length > 0) {
+    drawMySeats();
+  }
+  if (held.some((seat) => secondsLeft(seat) === 0)) {
+    showError(seatMessage, new Error("Your hold ran out. Please choose your seats again."));
+  }
+  // The server sends no event when a hold runs out, so the page reloads the seats itself.
+  if (seats.some((seat) => seat.state === "HELD" && secondsLeft(seat) === 0)) {
+    refreshSeats();
   }
 }
 
-view.showtime.addEventListener("change", () => selectShowtime(view.showtime.value));
-document.addEventListener("visibilitychange", () => {
-  if (!document.hidden) {
+// ---------- Start ----------
+
+showtimeSelect.addEventListener("change", () =>
+  selectShowtime(showtimes.find((showtime) => showtime.id === showtimeSelect.value)));
+onConnected(refreshSeats);
+onLiveEvent("seat-update", (event) => {
+  if (event.showtimeId === showtimeId) {
     refreshSeats();
   }
 });
-setInterval(tick, 1000);
-init();
+setInterval(updateTimers, 1000);
+loadShowtimes();

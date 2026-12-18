@@ -22,12 +22,12 @@ class PaymentReceiptTest {
                 "SUCCESS"
         );
 
-        assertEquals("TX-123", receipt.getTransactionId());
-        assertEquals("Credit Card", receipt.getMethod());
-        assertEquals(250.0, receipt.getAmount());
-        assertEquals("****1234", receipt.getMaskedReference());
-        assertEquals(now, receipt.getTimestamp());
-        assertEquals("SUCCESS", receipt.getStatus());
+        assertEquals("TX-123", receipt.transactionId());
+        assertEquals("Credit Card", receipt.method());
+        assertEquals(250.0, receipt.amount());
+        assertEquals("****1234", receipt.maskedReference());
+        assertEquals(now, receipt.timestamp());
+        assertEquals("SUCCESS", receipt.status());
     }
 
     @Test

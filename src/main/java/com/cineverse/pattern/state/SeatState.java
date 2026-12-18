@@ -3,47 +3,50 @@ package com.cineverse.pattern.state;
 import com.cineverse.model.Seat;
 
 /**
- * State contract defining lifecycle operations for a cinema {@link Seat}.
+ * What can be done with a {@link Seat} in one of its states. Each state allows some actions and
+ * rejects the others with {@link IllegalStateException}.
+ *
+ * <p>{@link Seat} checks the session and duration first, so the states only decide what is allowed.
  */
-// [Pattern: State - State] Encapsulates state-specific seat transitions (Available, Held, Booked).
+// [Pattern: State - State] Implemented by AvailableState, HeldState and BookedState.
 public interface SeatState {
 
     /**
-     * Returns the canonical name of this seat state (e.g., {@code "AVAILABLE"}).
+     * Returns the name of this state.
      *
-     * @return state name
+     * @return {@code "AVAILABLE"}, {@code "HELD"} or {@code "BOOKED"}
      */
     String getStateName();
 
     /**
-     * Attempts to place or refresh a temporary hold on the seat for a user session.
+     * Reserves the seat for a session, or renews its hold.
      *
-     * @param seat       target seat context
-     * @param sessionId  owning user session identifier
-     * @param ttlSeconds hold duration in seconds, must be positive
+     * @param seat       seat to change
+     * @param sessionId  session that wants the seat
+     * @param ttlSeconds how long the hold lasts, in seconds
      */
     void hold(Seat seat, String sessionId, long ttlSeconds);
 
     /**
-     * Attempts to release a temporary hold on the seat.
+     * Gives up a hold.
      *
-     * @param seat      target seat context
-     * @param sessionId session identifier requesting the release
+     * @param seat      seat to change
+     * @param sessionId session that asks for the release
      */
     void release(Seat seat, String sessionId);
 
     /**
-     * Attempts to confirm a permanent booking for a held seat.
+     * Turns a hold into a booking.
      *
-     * @param seat      target seat context
-     * @param sessionId session identifier confirming the booking
+     * @param seat      seat to change
+     * @param sessionId session that confirms the booking
      */
     void confirmBooking(Seat seat, String sessionId);
 
     /**
-     * Attempts to cancel a confirmed booking and return the seat to availability.
+     * Cancels a booking.
      *
-     * @param seat target seat context
+     * @param seat seat to change
      */
     void cancelBooking(Seat seat);
 }

@@ -1,54 +1,27 @@
 package com.cineverse.model.movie;
 
 /**
- * Science fiction movie with a premium surcharge for large format halls.
- *
- * <p>Created through {@link MovieFactory}; the genre surcharge is applied on top of the
- * base price when a showtime price is calculated.
+ * Science fiction movie: 12% surcharge and recommended for large format halls.
  */
-// [Pattern: Factory Method - ConcreteProduct] Sci-Fi title with a 12% surcharge, recommended for large format halls.
+// [Pattern: Factory Method - ConcreteProduct] Created by MovieFactory for MovieGenre.SCI_FI.
 public class SciFiMovie extends Movie {
 
     private static final double GENRE_SURCHARGE = 0.12;
 
     /**
-     * Creates a SciFiMovie entry for the catalog.
+     * Creates the movie. Use {@link MovieFactory} instead of calling this directly.
      *
      * @param id              unique catalog identifier
-     * @param title           commercial title of the movie
+     * @param title           title of the movie
      * @param durationMinutes running time in minutes
      * @param ageRating       age rating shown in the catalog
-     * @param basePrice       base ticket price before modifiers
+     * @param basePrice       ticket price before the genre, hall and seat are applied
      */
     public SciFiMovie(String id, String title, int durationMinutes, String ageRating, double basePrice) {
-        super(id, title, durationMinutes, ageRating, basePrice);
+        super(MovieGenre.SCI_FI, GENRE_SURCHARGE, id, title, durationMinutes, ageRating, basePrice);
     }
 
-    /**
-     * Returns the genre of this movie.
-     *
-     * @return {@link MovieGenre#SCI_FI}
-     */
-    @Override
-    public MovieGenre getGenre() {
-        return MovieGenre.SCI_FI;
-    }
-
-    /**
-     * Returns the surcharge this genre adds to the base price.
-     *
-     * @return fraction added to the base price
-     */
-    @Override
-    public double getGenreSurcharge() {
-        return GENRE_SURCHARGE;
-    }
-
-    /**
-     * States whether the movie benefits from a premium large format hall.
-     *
-     * @return {@code true}, this genre is recommended for large format screens
-     */
+    /** {@inheritDoc} */
     @Override
     public boolean isLargeFormatPreferred() {
         return true;

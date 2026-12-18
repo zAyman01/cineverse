@@ -1,5 +1,6 @@
 package com.cineverse.catalog;
 
+import com.cineverse.model.Showtime;
 import com.cineverse.model.movie.Movie;
 import com.cineverse.model.movie.MovieFactory;
 import com.cineverse.model.movie.MovieGenre;
@@ -10,12 +11,13 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.NoSuchElementException;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertSame;
 
 /**
  * Verifies the catalog registry used by the movie, theater and showtime endpoints.
@@ -39,7 +41,6 @@ class CatalogTest {
     @DisplayName("Movies are stored and looked up by identifier")
     void storesMovies() {
         assertEquals(2, catalog.getMovieCount());
-        assertTrue(catalog.findMovie("MV-001").isPresent());
         assertEquals("Orbital Horizon", catalog.requireMovie("MV-001").getTitle());
         assertThrows(NoSuchElementException.class, () -> catalog.requireMovie("MV-999"));
     }
@@ -75,18 +76,19 @@ class CatalogTest {
     @Test
     @DisplayName("A scheduled showtime resolves the movie, the hall and the price")
     void schedulesShowtime() {
-        ShowtimeSlot slot = catalog.scheduleShowtime("MV-001", "TH-01", "2026-12-08T19:30");
+        Showtime showtime = catalog.scheduleShowtime("MV-001", "TH-01", "2026-12-08T19:30");
 
-        assertEquals("ST-001", slot.id());
+        assertEquals("ST-001", showtime.getId());
         assertEquals(1, catalog.getShowtimeCount());
 
-        ShowtimeView view = catalog.listShowtimes(null, null).get(0);
-        assertEquals("Orbital Horizon", view.movieTitle());
-        assertEquals("IMAX Dome", view.theaterName());
-        assertEquals("IMAX", view.theaterType());
-        assertEquals(140, view.capacity());
-        assertEquals(2026, java.time.LocalDateTime.parse(view.startsAt()).getYear());
-        assertEquals(14.00 * 1.45 * 1.12, view.price(), 0.01);
+        assertSame(showtime, catalog.listShowtimes(null, null).get(0));
+        assertSame(showtime, catalog.requireShowtime("ST-001"));
+        assertThrows(NoSuchElementException.class, () -> catalog.requireShowtime("ST-404"));
+        assertSame(sciFi, showtime.getMovie());
+        assertSame(imax, showtime.getTheaterHall());
+        assertEquals(140, showtime.getSeats().size());
+        assertEquals(LocalDateTime.of(2026, 12, 8, 19, 30), showtime.getStartsAt());
+        assertEquals(14.00 * 1.45 * 1.12, showtime.getBaseTicketPrice(), 0.01);
     }
 
     @Test
@@ -117,10 +119,10 @@ class CatalogTest {
         catalog.scheduleShowtime("MV-002", "TH-01", "2026-12-09T21:30");
         catalog.scheduleShowtime("MV-001", "TH-01", "2026-12-08T19:30");
 
-        List<ShowtimeView> showtimes = catalog.listShowtimes(null, null);
-        assertEquals("ST-002", showtimes.get(0).id());
-        assertEquals("ST-001", showtimes.get(1).id());
-        assertEquals(sciFi.getTitle(), showtimes.get(0).movieTitle());
-        assertEquals(comedy.getTitle(), showtimes.get(1).movieTitle());
+        List<Showtime> showtimes = catalog.listShowtimes(null, null);
+        assertEquals("ST-002", showtimes.get(0).getId());
+        assertEquals("ST-001", showtimes.get(1).getId());
+        assertSame(sciFi, showtimes.get(0).getMovie());
+        assertSame(comedy, showtimes.get(1).getMovie());
     }
 }

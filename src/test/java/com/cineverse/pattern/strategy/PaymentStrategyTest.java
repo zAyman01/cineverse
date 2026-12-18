@@ -27,8 +27,8 @@ class PaymentStrategyTest {
     @Test
     void payShouldRoundAmountToCents() {
         for (PaymentStrategy strategy : strategies()) {
-            assertEquals(11.0, strategy.pay(10.999, "Habiba").getAmount());
-            assertEquals(0.3, strategy.pay(0.1 + 0.2, "Habiba").getAmount());
+            assertEquals(11.0, strategy.pay(10.999, "Habiba").amount());
+            assertEquals(0.3, strategy.pay(0.1 + 0.2, "Habiba").amount());
         }
     }
 
@@ -47,7 +47,7 @@ class PaymentStrategyTest {
 
         PaymentReceipt receipt = giftCard.pay(10.999, "Habiba");
 
-        assertEquals(11.0, receipt.getAmount());
+        assertEquals(11.0, receipt.amount());
         assertEquals(89.0, giftCard.getBalance());
     }
 
@@ -63,7 +63,7 @@ class PaymentStrategyTest {
             assertEquals("Strategy", entry.pattern());
             assertEquals(strategy.getClass().getSimpleName(), entry.role());
             assertTrue(entry.message().contains("amount=25.0"));
-            assertTrue(entry.message().contains(receipt.getMaskedReference()));
+            assertTrue(entry.message().contains(receipt.maskedReference()));
             assertFalse(entry.message().contains("1234567890123456"));
             assertFalse(entry.message().contains("01012345678"));
             assertFalse(entry.message().contains("GIFT20261234"));

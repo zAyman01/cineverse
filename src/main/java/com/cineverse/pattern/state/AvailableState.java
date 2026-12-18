@@ -1,70 +1,42 @@
 package com.cineverse.pattern.state;
 
 import com.cineverse.model.Seat;
-import com.cineverse.util.PatternTraceLogger;
-
-import java.time.Instant;
 
 /**
- * Concrete state representing an unreserved {@link Seat} ready to be held.
+ * Nobody holds or booked the seat. It can only be held.
  */
-// [Pattern: State - ConcreteState] Allows holding an available seat and rejects invalid transitions.
+// [Pattern: State - ConcreteState] AVAILABLE: hold moves the seat to HELD.
 public class AvailableState implements SeatState {
 
-    /**
-     * {@inheritDoc}
-     */
+    /** Name of this state. */
+    public static final String NAME = "AVAILABLE";
+
+    /** {@inheritDoc} */
     @Override
     public String getStateName() {
-        return "AVAILABLE";
+        return NAME;
     }
 
-    /**
-     * Places a timed hold on the seat and transitions it to {@link HeldState}.
-     *
-     * @param seat       target seat
-     * @param sessionId  owning session identifier, must not be blank
-     * @param ttlSeconds hold duration in seconds, must be positive
-     * @throws IllegalArgumentException if {@code sessionId} is blank or {@code ttlSeconds <= 0}
-     */
+    /** Holds the seat for the session and moves it to {@link HeldState}. */
     @Override
     public void hold(Seat seat, String sessionId, long ttlSeconds) {
-        if (sessionId == null || sessionId.isBlank()) {
-            throw new IllegalArgumentException("Session ID is required to hold a seat");
-        }
-        if (ttlSeconds <= 0) {
-            throw new IllegalArgumentException("Hold TTL must be positive, got: " + ttlSeconds);
-        }
-        String normalizedSession = sessionId.trim();
-        Instant expiresAt = seat.now().plusSeconds(ttlSeconds);
-        seat.assignHold(normalizedSession, expiresAt);
-        seat.setState(new HeldState());
-        PatternTraceLogger.getInstance().record(
-                "State",
-                "AvailableState",
-                "Seat " + seat.getSeatId() + ": AVAILABLE -> HELD (session=" + normalizedSession + ", ttl=" + ttlSeconds + "s)"
-        );
+        seat.assignHold(sessionId, seat.now().plusSeconds(ttlSeconds));
+        seat.changeState(new HeldState(), "held by session " + sessionId + " for " + ttlSeconds + "s");
     }
 
-    /**
-     * Rejects releasing a seat that is already available.
-     */
+    /** Not allowed: there is no hold to release. */
     @Override
     public void release(Seat seat, String sessionId) {
         throw new IllegalStateException("Seat " + seat.getSeatId() + " is already available");
     }
 
-    /**
-     * Rejects confirming a booking without an active hold.
-     */
+    /** Not allowed: the seat must be held first. */
     @Override
     public void confirmBooking(Seat seat, String sessionId) {
         throw new IllegalStateException("Seat " + seat.getSeatId() + " must be held before booking");
     }
 
-    /**
-     * Rejects cancelling a seat that is not booked.
-     */
+    /** Not allowed: there is no booking to cancel. */
     @Override
     public void cancelBooking(Seat seat) {
         throw new IllegalStateException("Seat " + seat.getSeatId() + " is not booked");

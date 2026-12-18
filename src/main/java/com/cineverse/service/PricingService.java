@@ -1,99 +1,89 @@
 package com.cineverse.service;
 
 import com.cineverse.model.Seat;
-import com.cineverse.model.SeatTier;
 import com.cineverse.model.Showtime;
+import com.cineverse.pattern.decorator.AddOn;
+import com.cineverse.pattern.decorator.BaseMovieTicket;
+import com.cineverse.pattern.decorator.GroupTicket;
+import com.cineverse.pattern.decorator.TicketComponent;
 import com.cineverse.pattern.strategy.PricingStrategy;
+import com.cineverse.util.Money;
+import com.cineverse.util.Validate;
 
-import java.util.Objects;
+import java.util.ArrayList;
+import java.util.List;
 
 /**
- * Calculates ticket prices using the currently selected {@link PricingStrategy}.
+ * Calculates the price of an order with the pricing strategy the customer chose.
  */
-// [Pattern: Strategy - Context]
+// [Pattern: Strategy - Context] Uses a PricingStrategy without knowing which one it is.
 public class PricingService {
 
-    private PricingStrategy pricingStrategy;
+    /**
+     * A priced order.
+     *
+     * @param ticket ticket that covers every seat, stored in the booking
+     * @param quote  itemized price shown to the customer
+     */
+    public record PricedOrder(TicketComponent ticket, PriceQuote quote) {
+    }
+
+    private final PricingStrategy pricingStrategy;
 
     /**
-     * Creates a pricing service.
+     * Creates the service.
      *
-     * @param pricingStrategy initial pricing strategy
-     * @throws NullPointerException if the strategy is null
+     * @param pricingStrategy strategy used for every seat
+     * @throws IllegalArgumentException if the strategy is {@code null}
      */
     public PricingService(PricingStrategy pricingStrategy) {
-        setPricingStrategy(pricingStrategy);
+        this.pricingStrategy = Validate.requirePresent(pricingStrategy, "Pricing strategy");
     }
 
     /**
-     * Replaces the active pricing strategy.
+     * Calculates the price of one seat without add-ons.
      *
-     * @param pricingStrategy new pricing strategy
-     * @throws NullPointerException if the strategy is null
+     * @param showtime showtime the seat belongs to
+     * @param seat     seat to price
+     * @return price in EGP
      */
-    public void setPricingStrategy(PricingStrategy pricingStrategy) {
-        this.pricingStrategy = Objects.requireNonNull(
-                pricingStrategy,
-                "Pricing strategy cannot be null."
-        );
-    }
-
-    /**
-     * Returns the active pricing strategy.
-     *
-     * @return active pricing strategy
-     */
-    public PricingStrategy getPricingStrategy() {
-        return pricingStrategy;
-    }
-
-    /**
-     * Calculates a ticket price using the active strategy.
-     *
-     * @param basePrice base movie ticket price
-     * @param hallMultiplier theater hall price multiplier
-     * @param seatTier selected seat category
-     * @return the final ticket price
-     * @throws IllegalArgumentException if any pricing input is invalid
-     */
-    public double calculatePrice(
-            double basePrice,
-            double hallMultiplier,
-            SeatTier seatTier
-    ) {
+    public double calculateSeatPrice(Showtime showtime, Seat seat) {
         return pricingStrategy.calculateSeatPrice(
-                basePrice,
-                hallMultiplier,
-                seatTier
-        );
+                showtime.getMovie().getPriceWithSurcharge(),
+                showtime.getTheaterHall().getPriceMultiplier(),
+                seat.getTier());
     }
 
     /**
-     * Calculates a ticket price using the selected showtime and seat.
+     * Prices every seat and adds the chosen add-ons to each ticket.
      *
-     * @param showtime the scheduled movie screening
-     * @param seat the selected seat
-     * @return the final ticket price
-     * @throws NullPointerException if the showtime or seat is null
+     * @param showtime showtime the seats belong to
+     * @param seats    seats to price
+     * @param addOns   add-ons for every ticket; a repeated add-on is charged each time
+     * @return the combined ticket and the itemized price
      */
-    public double calculateShowtimeSeatPrice(
-            Showtime showtime,
-            Seat seat
-    ) {
-        Objects.requireNonNull(showtime, "Showtime cannot be null.");
-        Objects.requireNonNull(seat, "Seat cannot be null.");
+    public PricedOrder priceOrder(Showtime showtime, List<Seat> seats, List<AddOn> addOns) {
+        List<TicketComponent> tickets = new ArrayList<>();
+        List<PriceQuote.TicketLine> ticketLines = new ArrayList<>();
+        for (Seat seat : seats) {
+            double seatPrice = calculateSeatPrice(showtime, seat);
+            TicketComponent ticket =
+                    new BaseMovieTicket(showtime.getMovie().getTitle(), seat.getSeatId(), seatPrice);
 
-        double adjustedBasePrice =
-                showtime.getMovie().getBasePrice()
-                * (1.0 + showtime.getMovie().getGenreSurcharge());
+            List<PriceQuote.AddOnLine> addOnLines = new ArrayList<>();
+            for (AddOn addOn : addOns) {
+                double priceBefore = ticket.getPrice();
+                ticket = addOn.addTo(ticket);
+                addOnLines.add(new PriceQuote.AddOnLine(
+                        addOn.getKey(), Money.round(ticket.getPrice() - priceBefore)));
+            }
 
-        double hallMultiplier =
-                showtime.getTheaterHall().getPriceMultiplier();
-
-        return calculatePrice(
-                adjustedBasePrice,
-                hallMultiplier,
-                seat.getTier()
-        );
+            tickets.add(ticket);
+            ticketLines.add(new PriceQuote.TicketLine(seat.getSeatId(), seat.getTier(), seatPrice,
+                    addOnLines, Money.round(ticket.getPrice()), ticket.getDescription()));
+        }
+        TicketComponent groupTicket = new GroupTicket(tickets);
+        return new PricedOrder(groupTicket, new PriceQuote(showtime.getId(),
+                pricingStrategy.getStrategyName(), ticketLines, groupTicket.getPrice()));
     }
 }

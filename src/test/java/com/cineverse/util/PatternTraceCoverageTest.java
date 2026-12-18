@@ -14,7 +14,7 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-/** Verifies that the creational and structural patterns appear in the Pattern Trace Inspector. */
+/** Verifies that the creational and structural patterns appear in the pattern trace. */
 class PatternTraceCoverageTest {
 
     @Test

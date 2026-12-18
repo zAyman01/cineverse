@@ -1,8 +1,9 @@
 /**
- * Lightweight embedded HTTP &amp; Server-Sent Events (SSE) server powered by {@code com.sun.net.httpserver.HttpServer}.
+ * The embedded web server.
  *
- * <p>Serves the modern offline-ready Web GUI from {@code src/main/resources/web/} and exposes
- * REST JSON endpoints (seats, sessions, bookings, ticket add-ons, and health) plus live SSE
- * event streams for real-time seat updates and the Design Pattern Trace Inspector.
+ * <ul>
+ *   <li>{@code CineVerseServer} starts and stops the server and registers every handler.</li>
+ *   <li>{@code StaticFileHandler} sends the web page files from {@code src/main/resources/web}.</li>
+ * </ul>
  */
 package com.cineverse.server;

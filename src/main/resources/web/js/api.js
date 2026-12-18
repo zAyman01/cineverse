@@ -1,49 +1,71 @@
 /**
- * Small fetch wrapper shared by the Web UI modules. Every call resolves to the parsed JSON body and
- * rejects with the server's error message. The error's `status` is the HTTP status code.
+ * All requests to the Java server. Every function returns the parsed answer, or throws an Error
+ * with the message the server sent.
  */
-async function request(path, options = {}) {
-  const response = await fetch(path, { cache: "no-store", ...options });
-  const payload = await response.json().catch(() => null);
-  if (!response.ok) {
-    const error = new Error(payload?.error ?? `Request failed with HTTP ${response.status}`);
-    error.status = response.status;
-    throw error;
+
+async function request(method, path, body) {
+  const options = { method, cache: "no-store" };
+  if (body) {
+    options.headers = { "Content-Type": "application/json" };
+    options.body = JSON.stringify(body);
   }
-  return payload;
+  let response;
+  try {
+    response = await fetch(path, options);
+  } catch (error) {
+    throw new Error("The server is not running. Start Main.java, then reload this page.");
+  }
+  const isJson = response.headers.get("Content-Type")?.includes("application/json");
+  const answer = isJson ? await response.json() : await response.text();
+  if (!response.ok) {
+    throw new Error(answer.error ?? `Request failed with HTTP ${response.status}`);
+  }
+  return answer;
 }
 
-function send(method, path, body) {
-  return request(path, {
-    method,
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body),
-  });
-}
-
-const post = (path, body) => send("POST", path, body);
+const get = (path) => request("GET", path);
+const post = (path, body) => request("POST", path, body);
 
 export const api = {
-  health: () => request("/api/health"),
-  movies: () => request("/api/movies"),
-  theaters: () => request("/api/theaters"),
-  session: () => request(`/api/session?sessionId=${encodeURIComponent(sessionId())}`),
-  savePreferences: (preferences) =>
-    send("PUT", "/api/session/preferences", { ...preferences, sessionId: sessionId() }),
-  joinWaitlist: (showtimeId) =>
-    post(`/api/showtimes/${encodeURIComponent(showtimeId)}/waitlist`, { sessionId: sessionId() }),
-  analytics: () => request("/api/analytics"),
-  traces: () => request("/api/traces"),
-  showtimes: () => request("/api/showtimes"),
-  seats: (showtimeId) => request(`/api/showtimes/${encodeURIComponent(showtimeId)}/seats`),
-  holdSeats: (showtimeId, seatIds) =>
-    post("/api/seats/hold", { showtimeId, sessionId: sessionId(), seatIds }),
-  releaseSeats: (showtimeId, seatIds) =>
-    post("/api/seats/release", { showtimeId, sessionId: sessionId(), seatIds }),
-  pricingStrategies: () => request("/api/pricing-strategies"),
-  paymentMethods: () => request("/api/payment-methods"),
+  // Catalog
+  movies: () => get("/api/movies"),
+  theaters: () => get("/api/theaters"),
+  showtimes: () => get("/api/showtimes"),
+  addMovie: (movie) => post("/api/movies", movie),
+  addTheater: (theater) => post("/api/theaters", theater),
+  addShowtime: (showtime) => post("/api/showtimes", showtime),
+
+  // Seats
+  seats: (showtimeId) => get(`/api/showtimes/${showtimeId}/seats`),
+  holdSeat: (showtimeId, seatId) =>
+    post("/api/seats/hold", { showtimeId, seatIds: [seatId], sessionId: sessionId() }),
+  releaseSeat: (showtimeId, seatId) =>
+    post("/api/seats/release", { showtimeId, seatIds: [seatId], sessionId: sessionId() }),
+  joinWaitlist: (showtimeId) => post(`/api/showtimes/${showtimeId}/waitlist`, { sessionId: sessionId() }),
+
+  // Checkout
+  pricingStrategies: () => get("/api/pricing-strategies"),
+  paymentMethods: () => get("/api/payment-methods"),
   previewPrice: (order) => post("/api/pricing/preview", order),
   pay: (payment) => post("/api/payments/pay", { ...payment, sessionId: sessionId() }),
+
+  // Bookings
+  bookings: () => get("/api/bookings"),
+  createBooking: (booking) => post("/api/bookings", booking),
+  confirmBooking: (bookingId) => post(`/api/bookings/${bookingId}/confirm`),
+  cancelBooking: (bookingId) => post(`/api/bookings/${bookingId}/cancel`),
+  addAddOn: (bookingId, addOnKey) => post(`/api/bookings/${bookingId}/addon/${addOnKey}`),
+  ticketText: (bookingId) => get(`/api/bookings/${bookingId}/ticket`),
+
+  // Session
+  session: () => get(`/api/session?sessionId=${sessionId()}`),
+  savePreferences: (preferences) =>
+    request("PUT", "/api/session/preferences", { ...preferences, sessionId: sessionId() }),
+
+  // Under the hood
+  health: () => get("/api/health"),
+  analytics: () => get("/api/analytics"),
+  traces: () => get("/api/traces"),
 };
 
 const SESSION_KEY = "cineverse.session";
@@ -53,23 +75,13 @@ export function sessionId() {
   let id = sessionStorage.getItem(SESSION_KEY);
   if (!id) {
     id = crypto.randomUUID();
-    switchSession(id);
+    sessionStorage.setItem(SESSION_KEY, id);
   }
   return id;
 }
 
-/** Makes this tab act as the given session. Modules that already loaded data must reload it. */
+/** Makes this tab act as another customer. The reload gives every module the new session. */
 export function switchSession(id) {
   sessionStorage.setItem(SESSION_KEY, id);
-}
-
-export function formatPrice(value) {
-  return `${Number(value).toFixed(2)} EGP`;
-}
-
-export function textElement(tag, text, className = "") {
-  const element = document.createElement(tag);
-  element.textContent = text;
-  element.className = className;
-  return element;
+  location.reload();
 }

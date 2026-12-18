@@ -1,18 +1,19 @@
 package com.cineverse.model;
 
+import com.cineverse.pattern.state.HeldState;
+
 import java.time.Instant;
-import java.util.Objects;
 
 /**
- * Immutable snapshot of one {@link Seat}, safe to hand to callers and to serialize as JSON.
+ * Read-only copy of a {@link Seat} at one moment. This is the seat object the web page receives.
  *
  * @param seatId          seat label, for example {@code "C5"}
- * @param row             row label, for example {@code "C"}
- * @param column          1-based seat number within the row
- * @param tier            seat comfort and pricing tier
- * @param state           state name: {@code AVAILABLE}, {@code HELD} or {@code BOOKED}
+ * @param row             row letter, for example {@code "C"}
+ * @param column          position within the row, starting at 1
+ * @param tier            comfort and pricing tier
+ * @param state           {@code AVAILABLE}, {@code HELD} or {@code BOOKED}
  * @param heldBySessionId session holding the seat, or {@code null} when it is not held
- * @param holdExpiresAt   instant the hold ends, or {@code null} when the seat is not held
+ * @param holdExpiresAt   end of the hold, or {@code null} when the seat is not held
  */
 public record SeatView(
         String seatId,
@@ -24,20 +25,19 @@ public record SeatView(
         Instant holdExpiresAt) {
 
     /**
-     * Captures the current state of a seat.
+     * Copies the current state of a seat.
      *
-     * @param seat seat to capture, must not be {@code null}
-     * @return consistent snapshot of the seat
+     * @param seat seat to copy
+     * @return the copy
      */
     public static SeatView of(Seat seat) {
-        Objects.requireNonNull(seat, "Seat is required");
-        // Seat guards its own fields with its monitor, so holding it keeps these reads consistent.
+        // The seat locks itself for every change, so this lock keeps the values consistent.
         synchronized (seat) {
-            // Read the owner and expiry first: if the hold lapses in between, the state check drops them.
             String holder = seat.getHeldBySessionId();
             Instant expiresAt = seat.getHoldExpiresAt();
+            // Read last: if the hold ended just now, the state is no longer HELD and the owner is dropped.
             String state = seat.getStateName();
-            boolean held = "HELD".equals(state);
+            boolean held = HeldState.NAME.equals(state);
             return new SeatView(seat.getSeatId(), seat.getRowLabel(), seat.getSeatNumber(), seat.getTier(),
                     state, held ? holder : null, held ? expiresAt : null);
         }

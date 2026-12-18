@@ -1,107 +1,42 @@
-
 package com.cineverse.pattern.strategy;
 
-import com.cineverse.model.PaymentReceipt;
-import com.cineverse.util.PatternTraceLogger;
-
-import java.time.Instant;
-import java.util.UUID;
+import com.cineverse.util.Money;
+import com.cineverse.util.Validate;
 
 /**
- * Processes payments using a gift card with a stored balance.
+ * Pays with a gift card, as long as its balance lasts.
  */
-// [Pattern: Strategy - ConcreteStrategy]
-public class GiftCardPayment implements PaymentStrategy {
+// [Pattern: Strategy - ConcreteStrategy] Deducts each payment from the card balance.
+public class GiftCardPayment extends AbstractPaymentStrategy {
 
-    private final String maskedReference;
     private double balance;
 
     /**
-     * Creates a gift card payment strategy.
+     * Creates the payment method.
      *
-     * @param giftCardCode gift card code containing 8 to 20 letters or digits
-     * @param initialBalance available gift card balance, rounded to two decimal places
+     * @param giftCardCode   code of 8 to 20 letters or digits
+     * @param initialBalance money on the card
      * @throws IllegalArgumentException if the code or balance is invalid
      */
     public GiftCardPayment(String giftCardCode, double initialBalance) {
-        if (giftCardCode == null
-                || !giftCardCode.matches("[A-Za-z0-9]{8,20}")) {
-            throw new IllegalArgumentException(
-                    "Gift card code must contain 8 to 20 letters or digits."
-            );
-        }
-
-        if (!Double.isFinite(initialBalance) || initialBalance < 0) {
-            throw new IllegalArgumentException(
-                    "Gift card balance must be finite and non-negative."
-            );
-        }
-
-        this.maskedReference =
-                "****" + giftCardCode.substring(giftCardCode.length() - 4);
-        this.balance = PaymentValidation.roundToCents(initialBalance);
+        super("Gift Card", giftCardCode, "[A-Za-z0-9]{8,20}",
+                "Gift card code must contain 8 to 20 letters or digits");
+        this.balance = Money.round(Validate.requireNonNegative(initialBalance, "Gift card balance"));
     }
 
-    /**
-     * Returns the payment method name.
-     *
-     * @return Gift Card
-     */
+    /** Deducts the amount. Synchronized, so two payments cannot spend the same money. */
     @Override
-    public String getMethodName() {
-        return "Gift Card";
-    }
-
-    /**
-     * Charges the gift card and deducts the amount from its balance.
-     *
-     * @param amount payment amount, rounded to two decimal places before charging
-     * @param customerName name of the paying customer
-     * @return receipt for the completed payment
-     * @throws IllegalArgumentException if the amount or customer name is invalid,
-     *         or the balance is insufficient
-     */
-    @Override
-    public synchronized PaymentReceipt pay(
-            double amount,
-            String customerName
-    ) {
-        double chargedAmount = PaymentValidation.requireAmount(amount);
-        PaymentValidation.requireCustomerName(customerName);
-
-        if (chargedAmount > balance) {
-            throw new IllegalArgumentException(
-                    "Insufficient gift card balance."
-            );
+    protected synchronized void charge(double amount) {
+        if (amount > balance) {
+            throw new IllegalArgumentException("Insufficient gift card balance");
         }
-
-        balance = PaymentValidation.roundToCents(balance - chargedAmount);
-
-        PaymentReceipt receipt = new PaymentReceipt(
-                UUID.randomUUID().toString(),
-                getMethodName(),
-                chargedAmount,
-                maskedReference,
-                Instant.now(),
-                "SUCCESS"
-        );
-
-        PatternTraceLogger.getInstance().record(
-                "Strategy",
-                "GiftCardPayment",
-                "Gift card payment completed for " + customerName
-                        + ", amount=" + chargedAmount
-                        + ", remainingBalance=" + balance
-                        + ", reference=" + maskedReference
-        );
-
-        return receipt;
+        balance = Money.round(balance - amount);
     }
 
     /**
-     * Returns the remaining gift card balance.
+     * Returns the money left on the card.
      *
-     * @return remaining balance
+     * @return remaining balance in EGP
      */
     public synchronized double getBalance() {
         return balance;

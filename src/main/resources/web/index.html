@@ -2,236 +2,142 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>CineVerse — Seat Map &amp; Checkout</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Book seats | CineVerse</title>
+  <link rel="icon" href="/favicon.svg">
   <link rel="stylesheet" href="/css/styles.css">
 </head>
 <body>
-  <div class="backdrop-glow" aria-hidden="true"></div>
-
-  <header class="topbar">
-    <a class="brand" href="/">
-      <span class="brand-mark">CV</span>
-      <div>
-        <div class="brand-name">CineVerse</div>
-        <div class="brand-tag">Seat Map &amp; Checkout</div>
-      </div>
-    </a>
-
-    <nav class="main-nav" aria-label="Main">
-      <a href="/catalog.html">Catalog</a>
-      <a href="/" aria-current="page">Seat Map &amp; Checkout</a>
+  <header class="site-header">
+    <a class="brand" href="/catalog.html">CineVerse</a>
+    <nav aria-label="Main">
+      <a href="/catalog.html">Movies</a>
+      <a href="/" aria-current="page">Book seats</a>
       <a href="/bookings.html">My Bookings</a>
     </nav>
-
-    <div class="topbar-tools">
-      <button class="status-pill" id="inspector-toggle" type="button" aria-expanded="false" aria-controls="inspector">Pattern trace</button>
-      <div class="status-pill" id="health-pill" role="status" aria-live="polite">
-        <span class="status-dot" id="status-dot"></span>
-        <span id="status-text">Checking Java backend...</span>
-      </div>
-    </div>
+    <button class="button" id="inspector-toggle" type="button" aria-expanded="false">Under the hood</button>
   </header>
 
-  <main class="container">
-    <section class="section" id="preferences">
-      <div class="section-header">
-        <h2>Recommended for you</h2>
-        <p>Save your preferences and the server ranks the showtimes for this session.</p>
+  <main>
+    <!-- Filled by js/seatMap.js -->
+    <div class="page-heading">
+      <div>
+        <h1 id="showtime-title">Choose your seats</h1>
+        <p id="showtime-details">Loading showtimes</p>
       </div>
+      <label class="field">
+        Showtime
+        <select id="showtime-select"></select>
+      </label>
+    </div>
 
-      <div class="recommendations" id="recommendations"></div>
-
-      <details class="checkout-card preferences-panel">
-        <summary>Session and preferences</summary>
-        <div class="checkout-grid">
-          <form id="session-form">
-            <div class="checkout-field">
-              <label for="session-select">Active session in this tab</label>
-              <select id="session-select"></select>
-            </div>
-            <div class="checkout-field">
-              <label for="session-name">New session name</label>
-              <input type="text" id="session-name" maxlength="40" required>
-            </div>
-            <button type="submit" class="secondary-button">Create and switch</button>
-          </form>
-
-          <form id="preferences-form">
-            <fieldset class="addon-list">
-              <legend>Favorite genres</legend>
-              <div class="genre-options" id="genre-options"></div>
-            </fieldset>
-            <div class="checkout-field">
-              <label for="preferred-theater">Preferred hall</label>
-              <select id="preferred-theater" name="preferredTheaterType"><option value="">No preference</option></select>
-            </div>
-            <div class="checkout-field">
-              <label for="preferred-tier">Preferred seat</label>
-              <select id="preferred-tier" name="preferredSeatTier"><option value="">No preference</option></select>
-            </div>
-            <button type="submit" class="secondary-button">Save preferences</button>
-            <p id="preferences-message" role="status" aria-live="polite"></p>
-          </form>
-        </div>
-      </details>
-    </section>
-
-    <section class="section" id="seats">
-      <div class="section-header">
-        <h1>Choose your seats</h1>
-        <p>Click an available seat to hold it for five minutes. Click it again to release it.</p>
-      </div>
-
-      <div class="checkout-card">
-        <div class="checkout-field">
-          <label for="showtime-select">Showtime</label>
-          <select id="showtime-select">
-            <option value="">Loading showtimes...</option>
-          </select>
-        </div>
-
+    <div class="booking-layout">
+      <section class="auditorium" id="seats" aria-label="Seat map">
         <div class="seat-scroll">
-          <div class="seat-screen" aria-hidden="true">Screen</div>
-          <div class="seat-grid" id="seat-grid" role="group" aria-label="Seat map"></div>
+          <div class="screen">Screen</div>
+          <div class="seat-grid" id="seat-grid" role="group" aria-label="Seats"></div>
         </div>
-
-        <div class="seat-legends">
-          <ul class="seat-legend" aria-label="Seat states">
-            <li><span class="seat seat-available"></span> Available</li>
-            <li><span class="seat seat-mine"></span> Held by you</li>
-            <li><span class="seat seat-other"></span> Held by other</li>
-            <li><span class="seat seat-booked"></span> Booked</li>
-          </ul>
-          <ul class="seat-legend" aria-label="Seat tiers">
-            <li><span class="seat tier-STANDARD"></span> Standard</li>
-            <li><span class="seat tier-VIP_RECLINER"></span> VIP recliner</li>
-            <li><span class="seat tier-COUPLE"></span> Couple loveseat</li>
-            <li><span class="seat tier-ACCESSIBLE"></span> Accessible</li>
-          </ul>
-        </div>
-
-        <ul class="hold-list" id="hold-list" aria-label="Seats you are holding"></ul>
-        <p class="checkout-error" id="seat-message" role="status" aria-live="polite"></p>
-
+        <ul class="seat-legend" aria-label="Seat colors">
+          <li><span class="seat tier-STANDARD"></span>Standard</li>
+          <li><span class="seat tier-VIP_RECLINER"></span>VIP recliner</li>
+          <li><span class="seat tier-COUPLE"></span>Couple loveseat</li>
+          <li><span class="seat tier-ACCESSIBLE"></span>Accessible</li>
+          <li><span class="seat seat-mine"></span>Your seat</li>
+          <li><span class="seat seat-other"></span>Held by someone else</li>
+          <li><span class="seat seat-booked"></span>Booked</li>
+        </ul>
         <div class="waitlist">
-          <button type="button" class="secondary-button" id="join-waitlist">Join waitlist</button>
-          <p id="waitlist-message" role="status" aria-live="polite">No suitable seat? Get an alert when one becomes available.</p>
+          <p id="waitlist-message" role="status">No seat you like? We can tell you when one becomes free.</p>
+          <button class="button" id="join-waitlist" type="button">Join waitlist</button>
         </div>
-      </div>
-    </section>
+      </section>
 
-    <section class="section" id="checkout">
-      <div class="section-header">
-        <h2>Pricing &amp; Payment</h2>
-        <p>Choose your pricing strategy, preview your ticket cost, and complete payment.</p>
-      </div>
+      <!-- Seats are listed by js/seatMap.js, everything else is js/checkout.js -->
+      <section class="panel order" id="checkout" aria-labelledby="order-title">
+        <h2 id="order-title">Your order</h2>
+        <ul class="hold-list" id="hold-list" aria-label="Seats you hold"></ul>
+        <p class="message error" id="seat-message" role="status"></p>
 
-      <div class="checkout-grid">
+        <label class="field">
+          Price type
+          <select id="pricing-strategy"></select>
+        </label>
+        <p class="hint" id="pricing-hint"></p>
 
-        <div class="checkout-card">
-          <h3>1. Ticket Pricing</h3>
+        <fieldset class="choices">
+          <legend>Extras for every seat</legend>
+          <div id="add-on-options"></div>
+        </fieldset>
 
-          <p class="checkout-seats" id="checkoutSeats">Seats: none selected</p>
+        <div id="price-breakdown" aria-live="polite"></div>
 
-          <div class="checkout-field">
-            <label for="pricingStrategy">Pricing Strategy</label>
-            <select id="pricingStrategy">
-              <option value="">Loading strategies...</option>
-            </select>
-          </div>
+        <form id="checkout-form">
+          <label class="field">
+            Name on the booking
+            <input id="customer-name" type="text" maxlength="80" autocomplete="name" required>
+          </label>
+          <label class="field">
+            Pay with
+            <select id="payment-method" required></select>
+          </label>
+          <label class="field">
+            <span id="payment-reference-label">Card number</span>
+            <input id="payment-reference" type="text" autocomplete="off" required>
+          </label>
+          <button class="button primary" id="pay-button" type="submit" disabled>Choose a seat to continue</button>
+        </form>
+        <div id="payment-result" role="status"></div>
+      </section>
+    </div>
 
-          <div class="addon-list">
-            <strong>Add-ons</strong>
+    <!-- Filled by js/preferences.js -->
+    <section class="recommended" aria-labelledby="recommended-title">
+      <h2 id="recommended-title">Recommended for you</h2>
+      <div class="recommendation-list" id="recommendations"></div>
 
-            <label><input type="checkbox" data-addon="popcorn"> Popcorn</label>
-            <label><input type="checkbox" data-addon="3d"> 3D Experience</label>
-            <label><input type="checkbox" data-addon="vip"> VIP</label>
-            <label><input type="checkbox" data-addon="premium-seat"> Premium Seat</label>
-            <label><input type="checkbox" data-addon="snack"> Snack</label>
-          </div>
+      <details class="panel">
+        <summary>Change your preferences</summary>
+        <form class="form-row" id="preferences-form">
+          <fieldset class="choices">
+            <legend>Favorite genres</legend>
+            <div id="genre-options"></div>
+          </fieldset>
+          <label class="field">
+            Preferred hall
+            <select name="preferredTheaterType"><option value="">No preference</option></select>
+          </label>
+          <label class="field">
+            Preferred seat
+            <select name="preferredSeatTier"><option value="">No preference</option></select>
+          </label>
+          <button class="button" type="submit">Save preferences</button>
+        </form>
+        <p class="message" id="preferences-message" role="status"></p>
+      </details>
 
-          <div id="pricingBreakdown" class="checkout-result" aria-live="polite"></div>
-        </div>
-
-        <div class="checkout-card">
-          <h3>2. Payment Details</h3>
-
-          <form id="checkoutForm">
-            <div class="checkout-field">
-              <label for="customerName">Customer Name</label>
-              <input type="text" id="customerName" required placeholder="Enter your name">
-            </div>
-
-            <div class="checkout-field">
-              <label for="paymentAmount">Payment Amount</label>
-              <input type="number" id="paymentAmount" min="0.01" step="0.01" required placeholder="Calculated automatically" readonly>
-            </div>
-
-            <div class="checkout-field">
-              <label for="paymentMethod">Payment Method</label>
-              <select id="paymentMethod" required>
-                <option value="">Loading payment methods...</option>
-              </select>
-            </div>
-
-            <div id="paymentDetails"></div>
-
-            <button type="submit" class="checkout-button">Complete Payment</button>
-          </form>
-
-          <div id="paymentReceipt" class="checkout-result" aria-live="polite"></div>
-          
-        </div>
-
-      </div>
-    </section>
-
-    <section class="section">
-      <div class="section-header">
-        <h2>Design Patterns Architecture</h2>
-        <p>The seven GoF patterns behind this server, read live from <code>/api/health</code>.</p>
-      </div>
-      <div class="telemetry-bar" id="telemetry-bar">
-        <div class="telemetry-item">
-          <span class="telemetry-label">Phase</span>
-          <strong id="phase-value">Loading...</strong>
-        </div>
-        <div class="telemetry-item">
-          <span class="telemetry-label">Java Runtime</span>
-          <strong id="java-value">Loading...</strong>
-        </div>
-        <div class="telemetry-item">
-          <span class="telemetry-label">Patterns Blueprint</span>
-          <strong id="pattern-count">7 GoF Patterns</strong>
-        </div>
-      </div>
-      <div class="pattern-grid" id="pattern-grid">
-        <div class="loading-card">Fetching live blueprint from <code>/api/health</code>...</div>
-      </div>
+      <details class="panel">
+        <summary>Switch customer</summary>
+        <p class="hint">Each browser tab is its own customer. Switch here, or open a second tab, to see two people compete for a seat.</p>
+        <form class="form-row" id="session-form">
+          <label class="field">
+            Current customer
+            <select id="session-select"></select>
+          </label>
+          <label class="field">
+            New customer
+            <input id="session-name" type="text" maxlength="40" required>
+          </label>
+          <button class="button" type="submit">Add and switch</button>
+        </form>
+      </details>
     </section>
   </main>
 
-  <footer class="footer">
-    <span>CineVerse &bull; Movie Ticket Booking System</span>
-    <span>Java 17+ &bull; Maven &bull; IntelliJ &amp; NetBeans Ready</span>
-  </footer>
+  <footer class="site-footer">CineVerse, a movie ticket booking system written in Java.</footer>
 
-  <aside class="inspector" id="inspector" aria-label="Live pattern trace" hidden>
-    <div class="inspector-head">
-      <h2>Live pattern trace</h2>
-      <button type="button" class="secondary-button" id="inspector-close">Close</button>
-    </div>
-    <div class="analytics-cards" id="analytics-cards"></div>
-    <ol class="trace-list" id="trace-list"></ol>
-  </aside>
-
-  <div class="toasts" id="toasts" role="status" aria-live="polite"></div>
-
-  <script type="module" src="/js/app.js"></script>
   <script type="module" src="/js/seatMap.js"></script>
-  <script type="module" src="/js/checkoutPricing.js"></script>
+  <script type="module" src="/js/checkout.js"></script>
   <script type="module" src="/js/preferences.js"></script>
-  <script type="module" src="/js/patternInspector.js"></script>
+  <script type="module" src="/js/inspector.js"></script>
 </body>
 </html>
