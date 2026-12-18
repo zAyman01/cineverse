@@ -3,7 +3,7 @@
  * release requests, and counts down the holds of this customer.
  */
 import { api, sessionId } from "./api.js";
-import { byId, create, formatPrice, formatStart, showError, showMessage } from "./dom.js";
+import { byId, create, formatClock, formatPrice, formatStart, showError, showMessage } from "./dom.js";
 import { SEAT_TIERS } from "./labels.js";
 import { onConnected, onLiveEvent } from "./liveEvents.js";
 
@@ -30,11 +30,6 @@ const selectionListeners = [];
 /** Calls the listener with `{ showtimeId, seatIds }` whenever the seats of this customer change. */
 export function onSelectionChange(listener) {
   selectionListeners.push(listener);
-}
-
-/** Returns the ID of the showtime on screen, or an empty text while nothing is loaded. */
-export function selectedShowtimeId() {
-  return showtimeId;
 }
 
 /** Loads the seats again. When several loads overlap, only the newest one is drawn. */
@@ -66,7 +61,7 @@ async function loadShowtimes() {
     return;
   }
   if (showtimes.length === 0) {
-    byId("showtime-details").textContent = "No showtimes yet. Schedule one on the Movies page.";
+    byId("showtime-details").textContent = "No showtimes yet. Schedule one on the Dashboard.";
     return;
   }
   showtimeSelect.replaceChildren(...showtimes.map((showtime) =>
@@ -81,6 +76,7 @@ async function selectShowtime(showtime) {
   byId("showtime-title").textContent = showtime.movieTitle;
   byId("showtime-details").textContent = `${formatStart(showtime.startsAt)} in ${showtime.theaterName} `
     + `(${showtime.theaterTypeLabel}), ${showtime.location}. Seats from ${formatPrice(showtime.price)}.`;
+  byId("movie-link").href = `/movie.html?id=${showtime.movieId}`;
   showMessage(seatMessage, "");
   // Keeps the choice when the page is reloaded.
   history.replaceState(null, "", `?showtime=${showtime.id}${location.hash}`);
@@ -145,8 +141,7 @@ function drawMySeats() {
 
 function createTimer(seat) {
   const seconds = secondsLeft(seat);
-  const text = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
-  return create("time", { className: seconds <= 60 ? "expiring" : "" }, text);
+  return create("time", { className: seconds <= 60 ? "expiring" : "" }, formatClock(seconds));
 }
 
 function secondsLeft(seat) {
@@ -196,8 +191,23 @@ function updateTimers() {
   }
 }
 
+// ---------- Waitlist ----------
+
+async function joinWaitlist() {
+  const waitlistMessage = byId("waitlist-message");
+  try {
+    const { added } = await api.joinWaitlist(showtimeId);
+    waitlistMessage.textContent = added
+      ? "You are on the waitlist. Keep this page open and we will tell you when a seat becomes free."
+      : "You are already on this waitlist.";
+  } catch (error) {
+    waitlistMessage.textContent = error.message;
+  }
+}
+
 // ---------- Start ----------
 
+byId("join-waitlist").addEventListener("click", joinWaitlist);
 showtimeSelect.addEventListener("change", () =>
   selectShowtime(showtimes.find((showtime) => showtime.id === showtimeSelect.value)));
 onConnected(refreshSeats);

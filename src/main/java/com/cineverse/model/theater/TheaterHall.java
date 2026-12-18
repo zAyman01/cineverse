@@ -2,8 +2,6 @@ package com.cineverse.model.theater;
 
 import com.cineverse.util.Validate;
 
-import java.util.ArrayList;
-import java.util.List;
 
 /**
  * A cinema hall. The subclass decides the format, seat grid, price multiplier and screen; the
@@ -54,21 +52,6 @@ public abstract class TheaterHall {
      */
     public static String rowLabel(int rowIndex) {
         return Character.toString((char) ('A' + rowIndex));
-    }
-
-    /**
-     * Returns the label of every seat, row by row.
-     *
-     * @return labels from {@code A1} to the last seat of the last row
-     */
-    public List<String> getSeatLabels() {
-        List<String> labels = new ArrayList<>(getCapacity());
-        for (int rowIndex = 0; rowIndex < rowCount; rowIndex++) {
-            for (int seatNumber = 1; seatNumber <= seatsPerRow; seatNumber++) {
-                labels.add(rowLabel(rowIndex) + seatNumber);
-            }
-        }
-        return List.copyOf(labels);
     }
 
     /**

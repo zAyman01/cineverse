@@ -129,11 +129,11 @@ class SeatApiHandlerTest {
     }
 
     @Test
-    @DisplayName("The home page serves the seat map and the modules it loads")
+    @DisplayName("The seat page serves the seat map and the modules it loads")
     void servesSeatMapPage() throws Exception {
-        assertTrue(send("GET", "/", null).body().contains("id=\"seat-grid\""));
-        for (String module : new String[] {"api", "dom", "labels", "liveEvents", "seatMap",
-                "checkout", "preferences", "inspector"}) {
+        assertTrue(send("GET", "/seats.html", null).body().contains("id=\"seat-grid\""));
+        for (String module : new String[] {"api", "dom", "labels", "liveEvents", "layout",
+                "seatMap", "checkout", "inspector"}) {
             assertEquals(200, send("GET", "/js/" + module + ".js", null).statusCode(), module);
         }
     }

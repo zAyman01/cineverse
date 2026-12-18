@@ -32,7 +32,7 @@ function setOpen(open) {
   panel.hidden = !open;
   toggleButton.setAttribute("aria-expanded", open);
   if (open) {
-    drawTraces();
+    loadEverything();
     panel.querySelector("button").focus();
   } else {
     toggleButton.focus();
@@ -43,9 +43,7 @@ function addTraces(entries) {
   entries.forEach((entry) => traces.set(entry.sequence, entry));
   const newestFirst = [...traces.values()].sort((a, b) => b.sequence - a.sequence).slice(0, MAX_TRACES);
   traces = new Map(newestFirst.map((entry) => [entry.sequence, entry]));
-  if (!panel.hidden) {
-    drawTraces();
-  }
+  drawTraces();
 }
 
 function drawTraces() {
@@ -93,6 +91,13 @@ panel.addEventListener("keydown", (event) => {
     setOpen(false);
   }
 });
-onConnected(loadEverything);
-onLiveEvent("trace", (entry) => addTraces([entry]));
-onLiveEvent("seat-update", () => loadTotals().catch(() => { /* The next event loads them again. */ }));
+
+/** Calls the action only while the panel is open, so a closed panel costs no time. */
+const whileOpen = (action) => (event) => {
+  if (!panel.hidden) {
+    action(event);
+  }
+};
+onConnected(whileOpen(loadEverything));
+onLiveEvent("trace", whileOpen((entry) => addTraces([entry])));
+onLiveEvent("seat-update", whileOpen(() => loadTotals().catch(() => { /* The next event loads them again. */ })));

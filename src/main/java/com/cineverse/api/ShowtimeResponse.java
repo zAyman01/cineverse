@@ -22,6 +22,7 @@ import java.time.LocalDateTime;
  * @param location         venue the hall belongs to
  * @param startsAt         start date and time
  * @param capacity         number of seats in the hall
+ * @param availableSeats   number of seats that are neither held nor booked
  * @param price            price of a standard seat
  */
 record ShowtimeResponse(
@@ -38,6 +39,7 @@ record ShowtimeResponse(
         String location,
         LocalDateTime startsAt,
         int capacity,
+        int availableSeats,
         double price) {
 
     static ShowtimeResponse of(Showtime showtime) {
@@ -57,6 +59,7 @@ record ShowtimeResponse(
                 hall.getLocation(),
                 showtime.getStartsAt(),
                 hall.getCapacity(),
+                showtime.getAvailableSeatCount(),
                 showtime.getBaseTicketPrice());
     }
 }

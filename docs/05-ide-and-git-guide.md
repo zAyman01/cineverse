@@ -16,9 +16,9 @@ CineVerse is structured as a **standard Maven project** (`pom.xml`) so teammates
 
 1. Open IntelliJ IDEA -> **File -> Open...**
 2. Select `cineverse/pom.xml` -> click **Open as Project** (do *not* open as a plain folder without importing Maven).
-3. Wait for Maven sync to finish downloading `gson` and `junit-jupiter`.
+3. Wait for Maven sync to finish downloading `gson`, `javafx-web` and `junit-jupiter`.
 4. Verify SDK: **File -> Project Structure -> Project -> SDK** = JDK 17 (or 21/25), **Language level** = 17.
-5. **Run app**: Right-click `src/main/java/com/cineverse/Main.java` -> **Run 'Main.main()'**.
+5. **Run app**: Right-click `src/main/java/com/cineverse/Main.java` -> **Run 'Main.main()'**. The CineVerse window opens.
 6. **Run tests**: Right-click `src/test/java` -> **Run 'All Tests'**.
 
 ---
@@ -47,8 +47,8 @@ From the `cineverse` root folder:
 # Compile and run the application
 .\mvnw.cmd compile exec:java
 
-# Pass custom port or skip auto-opening browser
-.\mvnw.cmd compile exec:java "-Dexec.args=--port 9090 --no-browser"
+# Use a fixed port and start only the server, without the window
+.\mvnw.cmd compile exec:java "-Dexec.args=--port 9090 --no-window"
 ```
 
 *(On macOS/Linux/Git Bash, replace `.\mvnw.cmd` with `./mvnw`.)*

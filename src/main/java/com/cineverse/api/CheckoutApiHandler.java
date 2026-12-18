@@ -13,6 +13,7 @@ import com.cineverse.pattern.strategy.StudentDiscountStrategy;
 import com.cineverse.pattern.strategy.WeekendSurgePricingStrategy;
 import com.cineverse.service.BookingConfirmation;
 import com.cineverse.service.TicketBookingSystem;
+import com.cineverse.service.TicketOrder;
 import com.cineverse.util.JsonUtil;
 import com.google.gson.JsonObject;
 import com.sun.net.httpserver.HttpExchange;
@@ -92,23 +93,16 @@ public final class CheckoutApiHandler {
     private void previewPrice(HttpExchange exchange) throws IOException {
         ApiSupport.requireMethod(exchange, "POST");
         JsonObject body = ApiSupport.readJson(exchange);
-        ApiSupport.sendJson(exchange, 200, bookingSystem.previewPrice(
-                JsonUtil.requiredString(body, "showtimeId"),
-                JsonUtil.requiredStringList(body, "seatIds"),
-                choosePricingStrategy(body),
-                JsonUtil.optionalStringList(body, "addOnKeys")));
+        ApiSupport.sendJson(exchange, 200, bookingSystem.previewPrice(readOrder(body)));
     }
 
     private void pay(HttpExchange exchange) throws IOException {
         ApiSupport.requireMethod(exchange, "POST");
         JsonObject body = ApiSupport.readJson(exchange);
         BookingConfirmation confirmation = bookingSystem.confirmBooking(
-                JsonUtil.requiredString(body, "showtimeId"),
+                readOrder(body),
                 JsonUtil.requiredString(body, "sessionId"),
                 JsonUtil.requiredString(body, "customerName"),
-                JsonUtil.requiredStringList(body, "seatIds"),
-                choosePricingStrategy(body),
-                JsonUtil.optionalStringList(body, "addOnKeys"),
                 choosePaymentStrategy(body));
 
         PaymentReceipt receipt = confirmation.receipt();
@@ -122,6 +116,14 @@ public final class CheckoutApiHandler {
         response.put("timestamp", receipt.timestamp());
         response.put("status", receipt.status());
         ApiSupport.sendJson(exchange, 200, response);
+    }
+
+    private TicketOrder readOrder(JsonObject body) {
+        return new TicketOrder(
+                JsonUtil.requiredString(body, "showtimeId"),
+                JsonUtil.requiredStringList(body, "seatIds"),
+                choosePricingStrategy(body),
+                JsonUtil.optionalStringList(body, "addOnKeys"));
     }
 
     private PricingStrategy choosePricingStrategy(JsonObject body) {

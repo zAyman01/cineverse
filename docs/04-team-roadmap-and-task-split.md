@@ -13,7 +13,7 @@ Because every student is evaluated **individually** during the oral defense (*"Ù
 | **Phase 2 (Done)** | **State, Strategy, Decorator & Builder** | `SeatState` (`Available`, `Held`, `Booked`), `PricingStrategy` (5), `PaymentStrategy` (3), `TicketDecorator` (5 add-ons), `BookingBuilder` | JUnit tests verify timed seat locks, double-booking rejection, pricing/decorator math, and builder validation |
 | **Phase 3 (Done)** | **Observer & Pattern Trace** | `BookingEventManager`, `LiveSeatBroadcastObserver`, `WaitlistNotificationObserver`, `AnalyticsAuditObserver`, `PatternTraceLogger` | Events fire on hold/release/book/cancel; Pattern Trace records live pattern calls |
 | **Phase 4 (Done)** | **REST API & Full Modern Web GUI** | Complete JSON REST + SSE endpoints in `CineVerseServer`; full Cinema Web UI (Catalog, Recommendations, Interactive Seat Map, Checkout Drawer, My Bookings, Admin Panel, Live Pattern Inspector) | End-to-end flow works in browser across 2 tabs with zero console errors |
-| **Phase 5** | **Polish, NetBeans Export & Defense Prep** | Full Javadoc & `[Pattern: ...]` inline comments, >85% pattern test pass, NetBeans ZIP export test, and oral-defense rehearsal | Clean `File -> Export Project -> To ZIP...` from NetBeans compiles & runs on a fresh folder |
+| **Phase 5 (Done)** | **Polish, NetBeans Export & Defense Prep** | Full Javadoc & `[Pattern: ...]` inline comments, >85% pattern test pass, NetBeans ZIP export test, and oral-defense rehearsal | Clean `File -> Export Project -> To ZIP...` from NetBeans compiles & runs on a fresh folder |
 
 ---
 

@@ -2,6 +2,7 @@ package com.cineverse.catalog;
 
 import com.cineverse.model.Showtime;
 import com.cineverse.model.movie.Movie;
+import com.cineverse.model.movie.MovieDetails;
 import com.cineverse.model.movie.MovieFactory;
 import com.cineverse.model.movie.MovieGenre;
 import com.cineverse.model.theater.TheaterFactory;
@@ -32,8 +33,10 @@ class CatalogTest {
     @BeforeEach
     void setUp() {
         catalog = new Catalog();
-        sciFi = catalog.addMovie(MovieFactory.createMovie(MovieGenre.SCI_FI, "MV-001", "Orbital Horizon", 141, null, 14.00));
-        comedy = catalog.addMovie(MovieFactory.createMovie(MovieGenre.COMEDY, "MV-002", "Wedding Committee", 104, null, 10.00));
+        sciFi = catalog.addMovie(MovieFactory.createMovie("MV-001",
+                new MovieDetails(MovieGenre.SCI_FI, "Orbital Horizon", 141, null), 14.00));
+        comedy = catalog.addMovie(MovieFactory.createMovie("MV-002",
+                new MovieDetails(MovieGenre.COMEDY, "Wedding Committee", 104, null), 10.00));
         imax = catalog.addTheater(TheaterFactory.createTheater(TheaterType.IMAX, "TH-01", "IMAX Dome", "Mall of Egypt"));
     }
 
@@ -48,7 +51,8 @@ class CatalogTest {
     @Test
     @DisplayName("A duplicated movie identifier is rejected")
     void rejectsDuplicateMovieId() {
-        Movie duplicate = MovieFactory.createMovie(MovieGenre.DRAMA, "MV-001", "Letters from Alexandria", 122, null, 11.00);
+        Movie duplicate = MovieFactory.createMovie("MV-001",
+                new MovieDetails(MovieGenre.DRAMA, "Letters from Alexandria", 122, null), 11.00);
         assertThrows(IllegalArgumentException.class, () -> catalog.addMovie(duplicate));
     }
 

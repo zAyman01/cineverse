@@ -3,7 +3,6 @@ package com.cineverse.model.theater;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
@@ -52,11 +51,6 @@ class TheaterFactoryTest {
         assertEquals(14, imax.getSeatsPerRow());
         assertEquals(140, imax.getCapacity());
         assertEquals(48, vip.getCapacity());
-
-        List<String> seats = imax.getSeatLabels();
-        assertEquals(imax.getCapacity(), seats.size());
-        assertEquals("A1", seats.get(0));
-        assertEquals("J14", seats.get(seats.size() - 1));
     }
 
     @Test

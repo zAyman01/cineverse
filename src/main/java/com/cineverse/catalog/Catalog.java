@@ -210,6 +210,14 @@ public class Catalog {
         return showtimes.size();
     }
 
+    /** Removes every movie and showtime and keeps the halls. Only used before the first booking. */
+    public void clearMovies() {
+        showtimes.clear();
+        movies.clear();
+        lastMovieNumber.set(0);
+        lastShowtimeNumber.set(0);
+    }
+
     // ---------- Helpers ----------
 
     private static <T> T require(Map<String, T> items, String id, String itemName) {

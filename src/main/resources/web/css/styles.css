@@ -2,8 +2,8 @@
  * The only stylesheet of CineVerse. The pages are a bright lobby, and the seat map is a dark
  * auditorium lit by its screen.
  *
- * Contents: 1 Base, 2 Controls, 3 Header and page, 4 Seat map, 5 Order, 6 Movies,
- *           7 Bookings, 8 Under the hood, 9 Small screens and print
+ * Contents: 1 Base, 2 Controls, 3 Header and page, 4 Seat map, 5 Order, 6 Movies and halls,
+ *           7 Bookings and dashboard, 8 Under the hood, 9 Small screens and print
  */
 
 /* ---------- 1 Base ---------- */
@@ -21,7 +21,6 @@
   --brass: #f2b33d;
   --success: #17694a;
   --error: #b3261e;
-  --sign-font: "Bahnschrift", "DIN Alternate", "Avenir Next Condensed", "Roboto Condensed", sans-serif;
   --text-font: "Segoe UI", system-ui, -apple-system, "Helvetica Neue", sans-serif;
 }
 
@@ -42,15 +41,12 @@ body {
 h1,
 h2,
 h3 {
-  font-family: var(--sign-font);
-  font-weight: 600;
-  line-height: 1.1;
+  line-height: 1.15;
   text-wrap: balance;
 }
 
 h1 {
-  font-size: clamp(2rem, 5vw, 3.25rem);
-  font-stretch: 85%;
+  font-size: clamp(1.75rem, 4vw, 2.5rem);
 }
 
 h2 {
@@ -90,7 +86,7 @@ a {
   border-radius: 6px;
   background: var(--surface);
   color: var(--ink);
-  font: 600 0.95rem/1.4 var(--text-font);
+  font: 700 0.95rem/1.4 var(--text-font);
   text-decoration: none;
   cursor: pointer;
 }
@@ -120,7 +116,7 @@ a {
   display: grid;
   gap: 0.25rem;
   font-size: 0.9rem;
-  font-weight: 600;
+  font-weight: 700;
 }
 
 input,
@@ -135,10 +131,37 @@ select {
   font: 1rem var(--text-font);
 }
 
+/* Selects and checkboxes are drawn here, because the desktop window has only old looking ones. */
+select {
+  padding-right: 2.25rem;
+  background: var(--surface) url("/select-arrow.svg") no-repeat right 0.75rem center;
+  text-overflow: ellipsis;
+  appearance: none;
+}
+
 input[type="checkbox"] {
-  width: 1.1rem;
-  min-height: 1.1rem;
-  accent-color: var(--velvet);
+  width: 1.2rem;
+  height: 1.2rem;
+  min-height: 0;
+  padding: 0;
+  border-radius: 4px;
+  appearance: none;
+}
+
+input[type="checkbox"]:checked {
+  border-color: var(--velvet);
+  background: var(--velvet) url("/check.svg") no-repeat center;
+}
+
+::-webkit-scrollbar {
+  width: 12px;
+  height: 12px;
+}
+
+::-webkit-scrollbar-thumb {
+  border: 3px solid transparent;
+  border-radius: 6px;
+  background: #a3abbf content-box;
 }
 
 .choices {
@@ -150,7 +173,7 @@ input[type="checkbox"] {
 .choices legend {
   padding: 0;
   font-size: 0.9rem;
-  font-weight: 600;
+  font-weight: 700;
 }
 
 .choices div {
@@ -195,7 +218,7 @@ input[type="checkbox"] {
 
 .message {
   color: var(--success);
-  font-weight: 600;
+  font-weight: 700;
 }
 
 .message.error {
@@ -203,7 +226,7 @@ input[type="checkbox"] {
 }
 
 summary {
-  font-weight: 600;
+  font-weight: 700;
   cursor: pointer;
 }
 
@@ -229,13 +252,13 @@ dialog::backdrop {
   margin-bottom: 1rem;
 }
 
-dialog form:not([method="dialog"]) {
+.stack {
   display: grid;
   gap: 0.85rem;
   margin-top: 1rem;
 }
 
-dialog details {
+.panel > details {
   padding: 0.85rem 0;
   border-top: 1px solid var(--line);
 }
@@ -247,14 +270,14 @@ dialog details {
   flex-wrap: wrap;
   gap: 0.5rem 2rem;
   align-items: center;
-  padding: 0.75rem max(1.25rem, calc((100% - 76rem) / 2));
+  padding: 0.75rem max(1.25rem, calc((100% - 88rem) / 2));
   border-bottom: 1px solid var(--line);
   background: var(--surface);
 }
 
 .brand {
   color: var(--velvet);
-  font: 700 1.6rem/1 var(--sign-font);
+  font: 700 1.6rem/1 var(--text-font);
   text-decoration: none;
 }
 
@@ -268,7 +291,7 @@ dialog details {
   padding: 0.4rem 0;
   border-bottom: 3px solid transparent;
   color: var(--ink);
-  font-weight: 600;
+  font-weight: 700;
   text-decoration: none;
   white-space: nowrap;
 }
@@ -286,7 +309,7 @@ main {
   flex: 1;
   gap: 1.5rem;
   align-content: start;
-  width: min(76rem, 100% - 2.5rem);
+  width: min(88rem, 100% - 2.5rem);
   margin: 2rem auto 3rem;
 }
 
@@ -309,13 +332,6 @@ main > * {
 
 .page-heading .field {
   flex: 0 1 26rem;
-}
-
-.site-footer {
-  padding: 1.25rem;
-  color: var(--ink-soft);
-  font-size: 0.9rem;
-  text-align: center;
 }
 
 /* ---------- 4 Seat map ---------- */
@@ -381,7 +397,7 @@ main > * {
   border-radius: 10px 10px 4px 4px;
   background: #8d9be6;
   color: #14172e;
-  font: 600 0.8rem/1 var(--text-font);
+  font: 700 0.8rem/1 var(--text-font);
 }
 
 button.seat {
@@ -483,7 +499,7 @@ button.seat:hover {
   padding: 0.25rem 0.65rem;
   border-radius: 6px;
   background: var(--brass);
-  font-weight: 600;
+  font-weight: 700;
 }
 
 .held-seat time {
@@ -525,69 +541,99 @@ button.seat:hover {
   overflow-wrap: anywhere;
 }
 
-.recommended {
-  display: grid;
-  gap: 1rem;
-  margin-top: 1rem;
-}
+/* ---------- 6 Movies and halls ---------- */
 
-.recommendation-list {
+.section {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
   gap: 1rem;
 }
 
-.recommendation {
+.section-heading {
+  display: flex;
+  gap: 1rem;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.movie-grid {
   display: grid;
-  padding: 0.25rem 0 0.25rem 1rem;
-  border-left: 4px solid var(--brass);
+  grid-template-columns: repeat(auto-fill, minmax(11.5rem, 1fr));
+  gap: 1.5rem;
+}
+
+.movie-card {
+  display: flex;
+  flex-direction: column;
   color: var(--ink);
   text-decoration: none;
 }
 
-.recommendation:hover strong {
-  text-decoration: underline;
+.movie-card .poster {
+  margin-bottom: 0.6rem;
 }
 
-.recommended details form {
-  margin-top: 1rem;
+.movie-card:hover .poster {
+  outline: 3px solid var(--velvet);
+  outline-offset: 2px;
 }
 
-.recommended details .message {
-  margin-top: 0.75rem;
+.movie-card span {
+  color: var(--ink-soft);
+  font-size: 0.9rem;
 }
 
-/* ---------- 6 Movies ---------- */
-
-.movie-list {
+/* One movie in large, on the same dark background as the seat map. */
+.hero {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 30rem), 1fr));
-  gap: 1.5rem;
-}
-
-.movie {
-  display: grid;
-  grid-template-columns: 9.5rem minmax(0, 1fr);
-  overflow: hidden;
+  grid-template-columns: 17rem minmax(0, 1fr);
+  gap: 2.5rem;
+  align-items: center;
+  padding: 2rem;
   border-radius: 10px;
-  background: var(--surface);
+  background: var(--auditorium);
+  color: #e6e9f7;
 }
 
-/* There are no poster images, so the title itself is the poster and the color is the genre. */
-.poster {
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  min-height: 10rem;
-  padding: 0.9rem;
-  background: var(--auditorium);
+.hero:empty {
+  display: none;
+}
+
+.hero-text {
+  display: grid;
+  gap: 1rem;
+}
+
+.hero h1 {
   color: #ffffff;
 }
 
-.poster h2 {
-  font-size: 1.7rem;
-  font-stretch: 75%;
-  overflow-wrap: break-word;
+.story {
+  max-width: 44rem;
+  font-size: 1.05rem;
+}
+
+.hero p:empty {
+  display: none;
+}
+
+.button-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+/* The color of the genre stays visible when there is no poster image. */
+.poster {
+  overflow: hidden;
+  aspect-ratio: 2 / 3;
+  border-radius: 8px;
+}
+
+.poster img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 
 .genre-ACTION {
@@ -610,29 +656,21 @@ button.seat:hover {
   background: #17694a;
 }
 
-.movie-info {
+.showtime-grid {
   display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr));
   gap: 0.75rem;
-  align-content: start;
-  padding: 1rem 1.1rem;
-}
-
-.movie-facts {
-  color: var(--ink-soft);
-}
-
-.showtime-list {
-  display: grid;
-  gap: 0.5rem;
 }
 
 .showtime {
+  align-content: start;
   display: grid;
   grid-template-columns: 1fr auto;
   gap: 0 1rem;
   padding: 0.5rem 0.75rem;
   border: 1px solid var(--line);
   border-radius: 6px;
+  background: var(--surface);
   color: var(--ink);
   text-decoration: none;
 }
@@ -651,7 +689,87 @@ button.seat:hover {
   font-size: 0.9rem;
 }
 
-/* ---------- 7 Bookings ---------- */
+.hall-list {
+  display: grid;
+  gap: 1rem;
+}
+
+.hall {
+  display: grid;
+  grid-template-columns: 18rem minmax(0, 1fr);
+  gap: 1.5rem;
+}
+
+.hall > div:first-child {
+  display: grid;
+  gap: 0.4rem;
+  align-content: start;
+}
+
+/* ---------- 7 Bookings and dashboard ---------- */
+
+.panel > h2 {
+  margin-bottom: 0.75rem;
+}
+
+.two-columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 30rem), 1fr));
+  gap: 1.5rem;
+  align-items: start;
+}
+
+.totals-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  gap: 1rem;
+}
+
+.totals-row dt {
+  color: var(--ink-soft);
+}
+
+.totals-row dd {
+  font-size: 1.75rem;
+  font-weight: 700;
+}
+
+.occupancy {
+  width: 100%;
+  margin-top: 1rem;
+  border-collapse: collapse;
+  font-size: 0.95rem;
+}
+
+.occupancy th,
+.occupancy td {
+  padding: 0.5rem 0.75rem 0.5rem 0;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+}
+
+.occupancy td:not(:first-child) {
+  white-space: nowrap;
+}
+
+progress {
+  width: 6rem;
+  height: 0.5rem;
+  border: 0;
+  border-radius: 4px;
+  background: var(--line);
+  appearance: none;
+}
+
+progress::-webkit-progress-bar {
+  border-radius: 4px;
+  background: var(--line);
+}
+
+progress::-webkit-progress-value {
+  border-radius: 4px;
+  background: var(--velvet);
+}
 
 .ticket-list {
   display: grid;
@@ -684,7 +802,7 @@ button.seat:hover {
 }
 
 .ticket-price {
-  font: 600 1.5rem/1.1 var(--sign-font);
+  font: 700 1.5rem/1.1 var(--text-font);
 }
 
 .ticket-id {
@@ -746,7 +864,7 @@ button.seat:hover {
 
 .totals dd {
   text-align: right;
-  font-weight: 600;
+  font-weight: 700;
 }
 
 .inspector li {
@@ -821,12 +939,21 @@ button.seat:hover {
     gap: 0.2rem;
   }
 
-  .movie {
-    grid-template-columns: 7.5rem minmax(0, 1fr);
+  .occupancy td:not(:first-child) {
+    white-space: normal;
   }
 
-  .poster h2 {
-    font-size: 1.35rem;
+  .occupancy progress {
+    display: none;
+  }
+
+  .hero,
+  .hall {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .hero .poster {
+    max-width: 14rem;
   }
 
   .ticket {

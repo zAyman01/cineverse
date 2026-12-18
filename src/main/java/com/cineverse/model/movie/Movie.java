@@ -2,54 +2,45 @@ package com.cineverse.model.movie;
 
 import com.cineverse.util.Validate;
 
+import java.util.Set;
+
 /**
- * A movie in the catalog. The subclass decides the genre and its surcharge; everything else is
+ * A movie in the catalog. The subclass decides the surcharge of its genre; everything else is
  * shared by all movies.
  */
 // [Pattern: Factory Method - Product] Common type of the movies created by MovieFactory.
 public abstract class Movie {
 
-    private final MovieGenre genre;
-    private final double genreSurcharge;
+    private static final Set<String> FAMILY_RATINGS = Set.of("G", "PG");
+
     private final String id;
-    private final String title;
-    private final int durationMinutes;
-    private final String ageRating;
+    private final MovieDetails details;
+    private final double genreSurcharge;
     private final double basePrice;
 
     /**
-     * Creates a movie. Only subclasses call this, passing their own genre and surcharge.
+     * Creates a movie. Only subclasses call this, passing their own surcharge.
      *
-     * @param genre           genre of the subclass
-     * @param genreSurcharge  fraction added to the price, for example {@code 0.10} for 10%
-     * @param id              unique catalog identifier, for example {@code "MV-001"}
-     * @param title           title of the movie
-     * @param durationMinutes running time in minutes, must be positive
-     * @param ageRating       age rating, for example {@code "PG-13"}
-     * @param basePrice       ticket price before the genre, hall and seat are applied
-     * @throws IllegalArgumentException if a text is blank or a number is out of range
+     * @param id             unique catalog identifier, for example {@code "MV-001"}
+     * @param details        title, running time and the other facts about the movie
+     * @param genreSurcharge fraction added to the price, for example {@code 0.10} for 10%
+     * @param basePrice      ticket price before the genre, hall and seat are applied
+     * @throws IllegalArgumentException if the identifier is blank or the price is out of range
      */
-    protected Movie(MovieGenre genre, double genreSurcharge, String id, String title,
-                    int durationMinutes, String ageRating, double basePrice) {
-        this.genre = genre;
-        this.genreSurcharge = genreSurcharge;
+    protected Movie(String id, MovieDetails details, double genreSurcharge, double basePrice) {
         this.id = Validate.requireText(id, "Movie id");
-        this.title = Validate.requireText(title, "Movie title");
-        if (durationMinutes <= 0) {
-            throw new IllegalArgumentException("Duration must be positive, got: " + durationMinutes);
-        }
-        this.durationMinutes = durationMinutes;
-        this.ageRating = Validate.requireText(ageRating, "Age rating");
+        this.details = details;
+        this.genreSurcharge = genreSurcharge;
         this.basePrice = Validate.requireNonNegative(basePrice, "Base price");
     }
 
     /**
      * Returns whether the catalog marks this movie as suitable for families.
      *
-     * @return {@code true} for a family movie
+     * @return {@code true} if the age rating is G or PG
      */
     public boolean isFamilyFriendly() {
-        return false;
+        return FAMILY_RATINGS.contains(getAgeRating());
     }
 
     /**
@@ -76,7 +67,7 @@ public abstract class Movie {
      * @return genre of this movie
      */
     public MovieGenre getGenre() {
-        return genre;
+        return details.genre();
     }
 
     /**
@@ -85,7 +76,7 @@ public abstract class Movie {
      * @return label such as {@code "Sci-Fi"}
      */
     public String getGenreLabel() {
-        return genre.getDisplayName();
+        return details.genre().getDisplayName();
     }
 
     /**
@@ -112,7 +103,7 @@ public abstract class Movie {
      * @return title of the movie
      */
     public String getTitle() {
-        return title;
+        return details.title();
     }
 
     /**
@@ -121,7 +112,7 @@ public abstract class Movie {
      * @return duration in minutes
      */
     public int getDurationMinutes() {
-        return durationMinutes;
+        return details.durationMinutes();
     }
 
     /**
@@ -130,7 +121,16 @@ public abstract class Movie {
      * @return rating such as {@code "PG-13"}
      */
     public String getAgeRating() {
-        return ageRating;
+        return details.ageRating();
+    }
+
+    /**
+     * Returns all facts about the movie, including the director, the poster and the trailer.
+     *
+     * @return details the movie was created with
+     */
+    public MovieDetails getDetails() {
+        return details;
     }
 
     /**

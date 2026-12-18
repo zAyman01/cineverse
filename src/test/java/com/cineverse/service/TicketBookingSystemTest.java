@@ -128,16 +128,16 @@ class TicketBookingSystemTest {
         assertThrows(IllegalArgumentException.class, () -> system.holdSeats(showtimeId, alice, List.of()));
         assertThrows(IllegalArgumentException.class, () -> system.holdSeats(showtimeId, alice, null));
         assertThrows(IllegalArgumentException.class,
-                () -> system.previewPrice(showtimeId, List.of("C1"), null, List.of()));
+                () -> system.previewPrice(new TicketOrder(showtimeId, List.of("C1"), null, List.of())));
 
         system.holdSeats(showtimeId, alice, List.of("C1"));
         RecordingPayment payment = new RecordingPayment();
         assertThrows(IllegalArgumentException.class, () -> system.confirmBooking(
-                showtimeId, alice, " ", List.of("C1"), STANDARD, List.of(), payment));
+                order(List.of("C1"), List.of()), alice, " ", payment));
         assertThrows(IllegalArgumentException.class, () -> system.confirmBooking(
-                showtimeId, alice, "Alice", List.of("C1"), STANDARD, List.of(), null));
+                order(List.of("C1"), List.of()), alice, "Alice", null));
         assertThrows(IllegalArgumentException.class, () -> system.confirmBooking(
-                showtimeId, alice, "Alice", List.of("C1"), STANDARD, List.of("unknown"), payment));
+                order(List.of("C1"), List.of("unknown")), alice, "Alice", payment));
         assertTrue(payment.charges.isEmpty());
         assertEquals("HELD", state("C1"));
     }
@@ -190,8 +190,8 @@ class TicketBookingSystemTest {
     @Test
     @DisplayName("Preview itemizes strategy price and add-ons without touching seats")
     void previewsPrice() {
-        PriceQuote quote = system.previewPrice(
-                showtimeId, List.of("C1", "C2"), new StudentDiscountStrategy(0.2), List.of("popcorn", "3D"));
+        PriceQuote quote = system.previewPrice(new TicketOrder(
+                showtimeId, List.of("C1", "C2"), new StudentDiscountStrategy(0.2), List.of("popcorn", "3D")));
 
         double seatPrice = new PricingService(new StudentDiscountStrategy(0.2))
                 .calculateSeatPrice(system.requireShowtime(showtimeId), seat("C1"));
@@ -204,7 +204,7 @@ class TicketBookingSystemTest {
         assertEquals(2 * (seatPrice + 80.0), quote.total(), 0.001);
         assertEquals("AVAILABLE", state("C1"));
         assertThrows(IllegalArgumentException.class,
-                () -> system.previewPrice(showtimeId, List.of("C1"), STANDARD, List.of("caviar")));
+                () -> system.previewPrice(order(List.of("C1"), List.of("caviar"))));
     }
 
     @Test
@@ -212,13 +212,13 @@ class TicketBookingSystemTest {
     void confirmsBooking() {
         List<String> seats = List.of("C1", "C2");
         system.holdSeats(showtimeId, alice, seats);
-        double expected = system.previewPrice(showtimeId, seats, STANDARD, List.of("snack")).total();
+        double expected = system.previewPrice(order(seats, List.of("snack"))).total();
         BigDecimal revenueBefore = system.getAnalytics().snapshot().revenue();
         RecordingPayment payment = new RecordingPayment();
 
         // A repeated seat label must not be charged twice.
-        BookingConfirmation confirmation = system.confirmBooking(showtimeId, alice, "Alice",
-                List.of("C1", "C2", "c1"), STANDARD, List.of("snack"), payment);
+        BookingConfirmation confirmation = system.confirmBooking(
+                order(List.of("C1", "C2", "c1"), List.of("snack")), alice, "Alice", payment);
 
         assertEquals(List.of(expected), payment.charges);
         assertEquals(expected, confirmation.receipt().amount());
@@ -344,7 +344,11 @@ class TicketBookingSystemTest {
     }
 
     private BookingConfirmation confirm(String sessionId, List<String> seatIds, PaymentStrategy payment) {
-        return system.confirmBooking(showtimeId, sessionId, "Test Customer", seatIds, STANDARD, List.of(), payment);
+        return system.confirmBooking(order(seatIds, List.of()), sessionId, "Test Customer", payment);
+    }
+
+    private TicketOrder order(List<String> seatIds, List<String> addOnKeys) {
+        return new TicketOrder(showtimeId, seatIds, STANDARD, addOnKeys);
     }
 
     private Seat seat(String seatId) {

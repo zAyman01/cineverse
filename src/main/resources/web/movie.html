@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Movie | CineVerse</title>
+  <link rel="icon" href="/favicon.svg">
+  <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body>
+  <main>
+    <p class="message" id="movie-message" role="status"></p>
+    <section class="hero" id="movie-details" aria-label="About the movie"></section>
+
+    <section class="section" id="showtimes">
+      <h2>Showtimes</h2>
+      <div class="showtime-grid" id="showtime-list"></div>
+    </section>
+
+    <section class="section">
+      <h2>More like this</h2>
+      <div class="movie-grid" id="similar-movies"></div>
+    </section>
+  </main>
+
+  <script type="module" src="/js/layout.js"></script>
+  <script type="module" src="/js/movie.js"></script>
+  <script type="module" src="/js/inspector.js"></script>
+</body>
+</html>

@@ -13,7 +13,7 @@ async function request(method, path, body) {
   try {
     response = await fetch(path, options);
   } catch (error) {
-    throw new Error("The server is not running. Start Main.java, then reload this page.");
+    throw new Error("CineVerse is not running any more. Please start it again.");
   }
   const isJson = response.headers.get("Content-Type")?.includes("application/json");
   const answer = isJson ? await response.json() : await response.text();
@@ -70,7 +70,7 @@ export const api = {
 
 const SESSION_KEY = "cineverse.session";
 
-/** Identifies this browser tab, so two tabs compete for seats like two customers. */
+/** Identifies this window, so two windows compete for seats like two customers. */
 export function sessionId() {
   let id = sessionStorage.getItem(SESSION_KEY);
   if (!id) {
@@ -80,7 +80,7 @@ export function sessionId() {
   return id;
 }
 
-/** Makes this tab act as another customer. The reload gives every module the new session. */
+/** Makes this window act as another customer. The reload gives every module the new session. */
 export function switchSession(id) {
   sessionStorage.setItem(SESSION_KEY, id);
   location.reload();

@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Book seats | CineVerse</title>
+  <link rel="icon" href="/favicon.svg">
+  <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body>
+  <main>
+    <!-- Filled by js/seatMap.js -->
+    <div class="page-heading">
+      <div>
+        <h1 id="showtime-title">Choose your seats</h1>
+        <p id="showtime-details">Loading showtimes</p>
+        <a id="movie-link" href="/movies.html">About this movie</a>
+      </div>
+      <label class="field">
+        Showtime
+        <select id="showtime-select"></select>
+      </label>
+    </div>
+
+    <div class="booking-layout">
+      <section class="auditorium" id="seats" aria-label="Seat map">
+        <div class="seat-scroll">
+          <div class="screen">Screen</div>
+          <div class="seat-grid" id="seat-grid" role="group" aria-label="Seats"></div>
+        </div>
+        <ul class="seat-legend" aria-label="Seat colors">
+          <li><span class="seat tier-STANDARD"></span>Standard</li>
+          <li><span class="seat tier-VIP_RECLINER"></span>VIP recliner</li>
+          <li><span class="seat tier-COUPLE"></span>Couple loveseat</li>
+          <li><span class="seat tier-ACCESSIBLE"></span>Accessible</li>
+          <li><span class="seat seat-mine"></span>Your seat</li>
+          <li><span class="seat seat-other"></span>Held by someone else</li>
+          <li><span class="seat seat-booked"></span>Booked</li>
+        </ul>
+        <div class="waitlist">
+          <p id="waitlist-message" role="status">No seat you like? We can tell you when one becomes free.</p>
+          <button class="button" id="join-waitlist" type="button">Join waitlist</button>
+        </div>
+      </section>
+
+      <!-- Seats are listed by js/seatMap.js, everything else is js/checkout.js -->
+      <section class="panel order" id="checkout" aria-labelledby="order-title">
+        <h2 id="order-title">Your order</h2>
+        <ul class="hold-list" id="hold-list" aria-label="Seats you hold"></ul>
+        <p class="message error" id="seat-message" role="status"></p>
+
+        <label class="field">
+          Price type
+          <select id="pricing-strategy"></select>
+        </label>
+        <p class="hint" id="pricing-hint"></p>
+
+        <fieldset class="choices">
+          <legend>Extras for every seat</legend>
+          <div id="add-on-options"></div>
+        </fieldset>
+
+        <div id="price-breakdown" aria-live="polite"></div>
+
+        <form id="checkout-form">
+          <label class="field">
+            Name on the booking
+            <input id="customer-name" type="text" maxlength="80" autocomplete="name" required>
+          </label>
+          <label class="field">
+            Pay with
+            <select id="payment-method" required></select>
+          </label>
+          <label class="field">
+            <span id="payment-reference-label">Card number</span>
+            <input id="payment-reference" type="text" autocomplete="off" required>
+          </label>
+          <button class="button primary" id="pay-button" type="submit" disabled>Choose a seat to continue</button>
+        </form>
+        <div id="payment-result" role="status"></div>
+      </section>
+    </div>
+  </main>
+
+  <script type="module" src="/js/layout.js"></script>
+  <script type="module" src="/js/seatMap.js"></script>
+  <script type="module" src="/js/checkout.js"></script>
+  <script type="module" src="/js/inspector.js"></script>
+</body>
+</html>
