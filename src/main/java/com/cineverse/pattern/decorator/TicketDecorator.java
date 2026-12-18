@@ -8,6 +8,7 @@ import com.cineverse.util.PatternTraceLogger;
 // [Pattern: Decorator - Decorator] Abstract wrapper delegating to an inner TicketComponent.
 public abstract class TicketDecorator implements TicketComponent {
 
+    /** The ticket inside this add-on, which may be wrapped by other add-ons already. */
     protected final TicketComponent ticket;
 
     /**

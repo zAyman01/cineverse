@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Movies | CineVerse</title>
+  <link rel="icon" href="/favicon.svg">
+  <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body>
+  <main>
+    <div class="page-heading">
+      <div>
+        <h1>All movies</h1>
+        <p id="movie-summary" role="status">Loading movies</p>
+      </div>
+    </div>
+
+    <form class="form-row" id="filter-form">
+      <label class="field">Title <input name="title" type="search" autocomplete="off"></label>
+      <label class="field">Genre <select name="genre"></select></label>
+      <label class="field">Hall <select name="hall"></select></label>
+      <label class="field">Sort by
+        <select name="order">
+          <option value="newest">Newest</option>
+          <option value="title">Title</option>
+          <option value="duration">Shortest first</option>
+        </select>
+      </label>
+    </form>
+
+    <div class="movie-grid" id="movie-grid"></div>
+    <p class="hint">Movie information, posters and trailers are provided by Apple iTunes.</p>
+  </main>
+
+  <script type="module" src="/js/layout.js"></script>
+  <script type="module" src="/js/movies.js"></script>
+  <script type="module" src="/js/inspector.js"></script>
+</body>
+</html>

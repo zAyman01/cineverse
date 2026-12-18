@@ -12,6 +12,7 @@ import com.cineverse.model.User;
 import com.cineverse.model.UserPreferences;
 import com.cineverse.model.UserSession;
 import com.cineverse.model.movie.Movie;
+import com.cineverse.model.movie.MovieDetails;
 import com.cineverse.model.movie.MovieFactory;
 import com.cineverse.model.movie.MovieGenre;
 import com.cineverse.model.theater.TheaterFactory;
@@ -176,8 +177,10 @@ class SessionManagerTest {
         String id = newId();
         manager.createOrGetSession(id, "Mona");
 
-        Movie sciFi = MovieFactory.createMovie(MovieGenre.SCI_FI, "MV-1", "Orbital", 130, null, 140.0);
-        Movie comedy = MovieFactory.createMovie(MovieGenre.COMEDY, "MV-2", "Laughs", 100, null, 95.0);
+        Movie sciFi = MovieFactory.createMovie("MV-1",
+                new MovieDetails(MovieGenre.SCI_FI, "Orbital", 130, null), 140.0);
+        Movie comedy = MovieFactory.createMovie("MV-2",
+                new MovieDetails(MovieGenre.COMEDY, "Laughs", 100, null), 95.0);
         TheaterHall imax = TheaterFactory.createTheater(TheaterType.IMAX, "TH-1", "IMAX Dome", "Cairo");
         TheaterHall standard = TheaterFactory.createTheater(TheaterType.STANDARD, "TH-2", "Hall 1", "Cairo");
         TheaterHall vip = TheaterFactory.createTheater(TheaterType.VIP, "TH-3", "Royal", "Cairo");

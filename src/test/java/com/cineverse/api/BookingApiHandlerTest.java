@@ -5,6 +5,7 @@ import com.cineverse.pattern.strategy.CreditCardPayment;
 import com.cineverse.pattern.strategy.StandardPricingStrategy;
 import com.cineverse.service.BookingConfirmation;
 import com.cineverse.service.TicketBookingSystem;
+import com.cineverse.service.TicketOrder;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
@@ -113,8 +114,9 @@ class BookingApiHandlerTest {
         TicketBookingSystem system = TicketBookingSystem.getInstance();
         String showtimeId = server.getCatalog().scheduleShowtime("MV-001", "TH-01", "2030-04-01T18:00").getId();
         system.holdSeats(showtimeId, "alice", List.of("C1"));
-        BookingConfirmation paid = system.confirmBooking(showtimeId, "alice", "Alice", List.of("C1"),
-                new StandardPricingStrategy(), List.of(), new CreditCardPayment("4111111111111111"));
+        BookingConfirmation paid = system.confirmBooking(
+                new TicketOrder(showtimeId, List.of("C1"), new StandardPricingStrategy(), List.of()),
+                "alice", "Alice", new CreditCardPayment("4111111111111111"));
         String path = "/api/bookings/" + paid.booking().getBookingId();
 
         JsonObject listed = findBooking(

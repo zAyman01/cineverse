@@ -8,16 +8,6 @@
   <link rel="stylesheet" href="/css/styles.css">
 </head>
 <body>
-  <header class="site-header">
-    <a class="brand" href="/catalog.html">CineVerse</a>
-    <nav aria-label="Main">
-      <a href="/catalog.html">Movies</a>
-      <a href="/">Book seats</a>
-      <a href="/bookings.html" aria-current="page">My Bookings</a>
-    </nav>
-    <button class="button" id="inspector-toggle" type="button" aria-expanded="false">Under the hood</button>
-  </header>
-
   <main>
     <div class="page-heading">
       <div>
@@ -31,15 +21,13 @@
     <div class="ticket-list" id="booking-list"></div>
   </main>
 
-  <footer class="site-footer">CineVerse, a movie ticket booking system written in Java.</footer>
-
   <dialog id="booking-dialog" aria-labelledby="booking-dialog-title">
     <div class="dialog-heading">
       <h2 id="booking-dialog-title">New unpaid booking</h2>
       <form method="dialog"><button class="button">Close</button></form>
     </div>
     <p class="hint">Write down a booking now and pay at the box office. It does not hold a seat on the seat map.</p>
-    <form id="booking-form">
+    <form class="stack" id="booking-form">
       <label class="field">Customer name <input name="customerName" type="text" maxlength="80" required></label>
       <label class="field">Movie
         <input name="movieName" type="text" list="movie-titles" maxlength="100" required></label>
@@ -69,6 +57,7 @@
     <button class="button primary" id="print-ticket" type="button">Print</button>
   </dialog>
 
+  <script type="module" src="/js/layout.js"></script>
   <script type="module" src="/js/bookings.js"></script>
   <script type="module" src="/js/inspector.js"></script>
 </body>

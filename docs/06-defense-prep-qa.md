@@ -18,7 +18,7 @@ During the individual oral defense, evaluators verify that each student truly un
 
 ### Q4: Why use `MovieFactory` and `TheaterFactory` instead of calling `new ActionMovie(...)` or `new IMAXHall(...)` directly?
 - Callers (`CineVerseServer`, `SeedDataLoader`, admin endpoints) only depend on the abstractions `Movie` and `TheaterHall`.
-- The default rating is applied by the factory, and the surcharge or seat grid lives in the concrete class. Adding a new genre (e.g., `HORROR`) or hall type (e.g., `DOLBY_ATMOS`) requires minimal changes without touching UI or booking code.
+- The default rating is applied by `MovieDetails`, and the surcharge or seat grid lives in the concrete class. Adding a new genre (e.g., `HORROR`) or hall type (e.g., `DOLBY_ATMOS`) requires minimal changes without touching UI or booking code.
 
 ### Q5: How does the `State` pattern improve seat booking compared to a `String status` field with `if/else`?
 - With a `String status`, every operation (`hold`, `release`, `confirmBooking`, `cancelBooking`) duplicates branching logic across methods.
@@ -36,17 +36,18 @@ During the individual oral defense, evaluators verify that each student truly un
 
 ### Q8: How does the `Observer` pattern improve the user experience and system decoupling?
 - When a booking is confirmed or cancelled, `TicketBookingSystem` only calls `BookingEventManager.notifyObservers(event)`.
-- It has **zero knowledge** of `LiveSeatBroadcastObserver` (SSE browser updates), `WaitlistNotificationObserver` (alerting waitlisted customers), or `AnalyticsAuditObserver` (booking and revenue totals).
+- It has **zero knowledge** of `LiveSeatBroadcastObserver` (SSE updates of open windows), `WaitlistNotificationObserver` (alerting waitlisted customers), or `AnalyticsAuditObserver` (booking and revenue totals).
 
 ### Q9: Why add the `Builder` pattern for `Booking`?
 - A `Booking` brings together a booking ID, customer name, decorated `TicketComponent`, payment method, and `BookingStatus`.
 - `BookingBuilder` prevents telescoping constructors, makes construction readable via fluent methods, and validates invariants in `build()` before creating an immutable `Booking`.
 
-### Q10: Why did you build a Web GUI served by Java's `HttpServer` instead of Java Swing?
+### Q10: How does the desktop window work, and why not Java Swing?
 - Java Swing looks dated and mixes UI event-dispatch logic with domain logic.
-- Serving HTML/CSS/JS directly from Java's built-in `com.sun.net.httpserver.HttpServer` gives us a modern, responsive UI, works **100% offline** with zero Node.js installation, and keeps **all 7 Design Patterns in pure Java** on the backend.
+- `DesktopApp` opens a JavaFX window, and `PageView` shows the pages that `CineVerseServer` serves on this computer only, so the user never needs a browser. `TrailerPlayer` plays trailers with the JavaFX media player.
+- Serving HTML/CSS/JS directly from Java's built-in `com.sun.net.httpserver.HttpServer` gives us a modern, responsive UI with zero Node.js installation, and keeps **all 7 Design Patterns in pure Java** on the backend.
 
-### Q11: Can the backend Design Patterns be tested without launching the browser?
+### Q11: Can the backend Design Patterns be tested without opening the window?
 - Yes! Every pattern (`MovieFactory`, `TheaterFactory`, `SeatState`, `PricingStrategy`, `TicketDecorator`, `BookingEventManager`, `BookingBuilder`, `TicketBookingSystem`, `SessionManager`) is pure Java in `com.cineverse.*` and tested directly with JUnit 5 (`./mvnw test`).
 
 ### Q12: How does the team ensure every member contributed and understands the codebase?

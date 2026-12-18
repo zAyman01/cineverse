@@ -42,6 +42,22 @@ export function formatStart(startsAt) {
   });
 }
 
+/** Formats a date such as "Fri 18 Dec". */
+export function formatDay(date) {
+  return date.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
+}
+
+/** Formats a date as the server expects it, such as "2026-12-18", in the local time zone. */
+export function toIsoDay(date) {
+  const twoDigits = (number) => String(number).padStart(2, "0");
+  return `${date.getFullYear()}-${twoDigits(date.getMonth() + 1)}-${twoDigits(date.getDate())}`;
+}
+
+/** Formats seconds as minutes and seconds, such as "2:05". */
+export function formatClock(seconds) {
+  return `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, "0")}`;
+}
+
 export function formatDuration(minutes) {
   return `${Math.floor(minutes / 60)} h ${minutes % 60} min`;
 }

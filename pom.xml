@@ -12,7 +12,7 @@
     <name>CineVerse - Movie Ticket Booking System</name>
     <description>
         Smart Movie Ticket Booking &amp; Theater Management System demonstrating 7 GoF Design Patterns
-        with a cross-IDE Maven setup (IntelliJ IDEA &amp; Apache NetBeans) and a modern Web GUI.
+        with a cross-IDE Maven setup (IntelliJ IDEA &amp; Apache NetBeans) and a desktop window.
     </description>
 
     <properties>
@@ -20,6 +20,7 @@
         <maven.compiler.release>17</maven.compiler.release>
         <exec.mainClass>com.cineverse.Main</exec.mainClass>
         <gson.version>2.11.0</gson.version>
+        <javafx.version>21.0.13</javafx.version>
         <junit.version>5.11.4</junit.version>
     </properties>
 
@@ -29,6 +30,13 @@
             <groupId>com.google.code.gson</groupId>
             <artifactId>gson</artifactId>
             <version>${gson.version}</version>
+        </dependency>
+
+        <!-- Desktop window that shows the web pages -->
+        <dependency>
+            <groupId>org.openjfx</groupId>
+            <artifactId>javafx-web</artifactId>
+            <version>${javafx.version}</version>
         </dependency>
 
         <!-- JUnit 5 for unit and integration testing -->

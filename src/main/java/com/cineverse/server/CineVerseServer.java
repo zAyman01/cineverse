@@ -105,7 +105,7 @@ public class CineVerseServer {
     /**
      * Returns the address of the web page.
      *
-     * @return address such as {@code http://localhost:8080}
+     * @return address such as {@code http://localhost:53765}
      */
     public String getBaseUrl() {
         return "http://localhost:" + getPort();

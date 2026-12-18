@@ -1,5 +1,6 @@
 package com.cineverse.util;
 
+import com.cineverse.model.movie.MovieDetails;
 import com.cineverse.model.movie.MovieFactory;
 import com.cineverse.model.movie.MovieGenre;
 import com.cineverse.model.theater.TheaterFactory;
@@ -23,7 +24,8 @@ class PatternTraceCoverageTest {
         List<PatternTraceLogger.TraceEntry> before = PatternTraceLogger.getInstance().getRecentEntries();
         long last = before.isEmpty() ? 0 : before.get(before.size() - 1).sequence();
 
-        MovieFactory.createMovie(MovieGenre.DRAMA, "MV-T", "Trace", 90, null, 100);
+        MovieFactory.createMovie("MV-T",
+                new MovieDetails(MovieGenre.DRAMA, "Trace", 90, null), 100);
         TheaterFactory.createTheater(TheaterType.IMAX, "TH-T", "Trace Hall", "Cairo");
         new BookingBuilder()
                 .bookingId("BK-T")

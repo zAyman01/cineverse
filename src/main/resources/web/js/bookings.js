@@ -16,7 +16,7 @@ async function loadBookings() {
   byId("booking-list").replaceChildren(...bookings.map(createTicket));
   if (bookings.length === 0) {
     byId("booking-list").append(create("p", { className: "empty" },
-      "Nothing booked yet. ", create("a", { href: "/catalog.html" }, "Find a movie")));
+      "Nothing booked yet. ", create("a", { href: "/movies.html" }, "Find a movie")));
   }
 }
 

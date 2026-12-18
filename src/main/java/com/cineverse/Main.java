@@ -1,100 +1,86 @@
 package com.cineverse;
 
+import com.cineverse.catalog.ITunesMovieSource;
+import com.cineverse.desktop.DesktopApp;
+import com.cineverse.model.movie.MovieDetails;
 import com.cineverse.server.CineVerseServer;
+import com.cineverse.service.TicketBookingSystem;
+import com.cineverse.util.SeedDataLoader;
 
-import java.awt.Desktop;
 import java.io.IOException;
-import java.net.URI;
+import java.time.LocalDate;
+import java.util.Arrays;
+import java.util.List;
+import java.util.concurrent.CompletableFuture;
 
 /**
- * Application entry point for CineVerse.
+ * Starts CineVerse: starts the embedded server, opens the window and downloads the current movies.
+ * Closing the window ends the application.
  *
- * <p>Starts the embedded HTTP server and optionally opens the modern Web GUI in the
- * system's default browser. Works identically when launched from IntelliJ IDEA,
- * Apache NetBeans (F6), or the Maven wrapper ({@code ./mvnw exec:java}).
- *
- * <p>Supported CLI flags:
+ * <p>Optional arguments:
  * <ul>
- *   <li>{@code --port <number>} — Custom TCP port (default: {@code 8080})</li>
- *   <li>{@code --no-browser} — Skip auto-opening the browser (useful for headless/CI runs)</li>
+ *   <li>{@code --port <number>} uses a fixed port instead of any free one</li>
+ *   <li>{@code --no-window} starts only the server, for example to use a browser</li>
  * </ul>
  */
-public class Main {
+public final class Main {
 
-    private static final int DEFAULT_PORT = 8080;
+    /** Lets the operating system choose a free port, so the start never fails because of a used one. */
+    private static final int ANY_FREE_PORT = 0;
+
+    private Main() {
+    }
 
     /**
-     * Launches the CineVerse server.
+     * Starts the application.
      *
-     * @param args optional CLI arguments ({@code --port}, {@code --no-browser})
+     * @param args optional arguments, see the class description
      */
     public static void main(String[] args) {
-        int port = parsePort(args, DEFAULT_PORT);
-        boolean openBrowser = !hasFlag(args, "--no-browser");
-
-        CineVerseServer server = new CineVerseServer(port);
+        CompletableFuture<Void> loading = CompletableFuture.runAsync(Main::loadCurrentMovies);
+        CineVerseServer server = new CineVerseServer(readPort(args));
         try {
             server.start();
         } catch (IOException ex) {
-            System.err.println("[CineVerse] Failed to start server on port " + port + ": " + ex.getMessage());
+            System.err.println("[CineVerse] The server could not start: " + ex.getMessage());
             System.exit(1);
-            return;
         }
 
-        // Ensure clean shutdown on Ctrl+C or IDE Stop button
-        Runtime.getRuntime().addShutdownHook(new Thread(() -> {
-            System.out.println("\n[CineVerse] Shutting down server...");
+        if (Arrays.asList(args).contains("--no-window")) {
+            loading.join();
+            System.out.println("[CineVerse] Running at " + server.getBaseUrl());
+        } else {
+            DesktopApp.open(server.getBaseUrl(), loading);
             server.stop();
-        }, "cineverse-shutdown"));
-
-        String url = server.getBaseUrl();
-        printStartupBanner(url);
-
-        if (openBrowser) {
-            tryOpenBrowser(url);
+            System.exit(0);
         }
     }
 
-    private static int parsePort(String[] args, int fallback) {
-        for (int i = 0; i < args.length - 1; i++) {
-            if ("--port".equals(args[i])) {
-                try {
-                    return Integer.parseInt(args[i + 1]);
-                } catch (NumberFormatException ex) {
-                    System.err.println("[CineVerse] Invalid --port value '" + args[i + 1] + "', using " + fallback);
-                }
-            }
-        }
-        return fallback;
-    }
-
-    private static boolean hasFlag(String[] args, String flag) {
-        for (String arg : args) {
-            if (flag.equalsIgnoreCase(arg)) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    private static void printStartupBanner(String url) {
-        System.out.println("============================================================");
-        System.out.println("  CineVerse — Movie Ticket Booking & Theater Management");
-        System.out.println("  " + CineVerseServer.PHASE);
-        System.out.println("  Web UI : " + url);
-        System.out.println("  Health : " + url + "/api/health");
-        System.out.println("  Press Ctrl+C (or Stop in IDE) to exit.");
-        System.out.println("============================================================");
-    }
-
-    private static void tryOpenBrowser(String url) {
+    /** Shows the movies people watch right now. Without internet, the built-in movies stay. */
+    private static void loadCurrentMovies() {
         try {
-            if (Desktop.isDesktopSupported() && Desktop.getDesktop().isSupported(Desktop.Action.BROWSE)) {
-                Desktop.getDesktop().browse(URI.create(url));
+            List<MovieDetails> movies = ITunesMovieSource.downloadMovies();
+            if (!movies.isEmpty()) {
+                SeedDataLoader.replaceMovies(
+                        TicketBookingSystem.getInstance().getCatalog(), movies, LocalDate.now());
             }
-        } catch (Exception ex) {
-            // Non-fatal in headless or restricted environments; user can open the printed URL manually.
-            System.out.println("[CineVerse] Open manually in your browser: " + url);
+        } catch (IOException ex) {
+            System.out.println("[CineVerse] Using the built-in movies, the current ones are not available: " + ex);
+        } catch (InterruptedException ex) {
+            Thread.currentThread().interrupt();
+        }
+    }
+
+    private static int readPort(String[] args) {
+        int flag = Arrays.asList(args).indexOf("--port");
+        if (flag < 0) {
+            return ANY_FREE_PORT;
+        }
+        try {
+            return Integer.parseInt(args[flag + 1]);
+        } catch (NumberFormatException | ArrayIndexOutOfBoundsException ex) {
+            System.err.println("[CineVerse] --port needs a number. Using any free port.");
+            return ANY_FREE_PORT;
         }
     }
 }

@@ -37,8 +37,8 @@ classDiagram
         +getInstance() TicketBookingSystem
         +holdSeats(showtimeId, sessionId, seatIds) List~SeatView~
         +releaseSeats(showtimeId, sessionId, seatIds) List~SeatView~
-        +previewPrice(showtimeId, seatIds, pricingStrategy, addOnKeys) PriceQuote
-        +confirmBooking(showtimeId, sessionId, customerName, seatIds, pricingStrategy, addOnKeys, paymentStrategy) BookingConfirmation
+        +previewPrice(order) PriceQuote
+        +confirmBooking(order, sessionId, customerName, paymentStrategy) BookingConfirmation
         +cancelBooking(bookingId) BookingConfirmation
         +joinWaitlist(showtimeId, sessionId) boolean
     }
@@ -54,8 +54,8 @@ classDiagram
 ```
 
 ### Runtime Walkthrough
-1. `TicketBookingSystem.getInstance()` loads the initial movies, halls, and showtimes from `SeedDataLoader.load()` the first time it is called.
-2. When a browser tab connects, `SessionApiHandler` asks `SessionManager.getInstance()` for the user's `UserSession` and `UserPreferences`.
+1. `TicketBookingSystem.getInstance()` loads the initial movies, halls, and showtimes from `SeedDataLoader.load()` the first time it is called. `Main` then replaces the movies with the current ones from `ITunesMovieSource`, if there is internet.
+2. When a window opens a page, `SessionApiHandler` asks `SessionManager.getInstance()` for the user's `UserSession` and `UserPreferences`.
 3. Concurrent seat-hold requests route through `TicketBookingSystem.getInstance()`, ensuring thread-safe locking on the target `Showtime`.
 
 ---
@@ -63,11 +63,11 @@ classDiagram
 ## 2. Factory Method Pattern (Mandatory x2)
 
 ### Why We Used It
-- **`MovieFactory`**: Different genres (`ACTION`, `COMEDY`, `DRAMA`, `SCI_FI`, `ANIMATION`) carry distinct defaults (e.g., IMAX affinity, family flags, genre surcharge, age rating guidance). Putting `new ActionMovie(...)` inside UI or service code tightly couples callers to concrete subclasses.
+- **`MovieFactory`**: Different genres (`ACTION`, `COMEDY`, `DRAMA`, `SCI_FI`, `ANIMATION`) carry distinct defaults (IMAX affinity, genre surcharge, age rating). Putting `new ActionMovie(...)` inside UI or service code tightly couples callers to concrete subclasses.
 - **`TheaterFactory`**: Creating a `StandardHall`, `IMAXHall`, `VIPHall`, or `FourDXHall` requires different row/column seat grids, price multipliers, and screen specs. `TheaterFactory` centralizes that construction behind one clean API.
 
 ### Key Classes (`com.cineverse.model.movie`, `com.cineverse.model.theater`)
-- `Movie` (abstract), `MovieGenre` (enum), `ActionMovie`, `ComedyMovie`, `DramaMovie`, `SciFiMovie`, `AnimationMovie`, `MovieFactory`.
+- `Movie` (abstract), `MovieDetails` (record with the facts about a movie), `MovieGenre` (enum), `ActionMovie`, `ComedyMovie`, `DramaMovie`, `SciFiMovie`, `AnimationMovie`, `MovieFactory`.
 - `TheaterHall` (abstract), `TheaterType` (enum), `StandardHall`, `IMAXHall`, `VIPHall`, `FourDXHall`, `TheaterFactory`.
 
 ### Class Diagram
@@ -77,9 +77,7 @@ classDiagram
     class Movie {
         <<abstract>>
         -String id
-        -String title
-        -int durationMinutes
-        -String ageRating
+        -MovieDetails details
         -double basePrice
         -double genreSurcharge
         +getGenre() MovieGenre
@@ -92,7 +90,7 @@ classDiagram
     class SciFiMovie
     class AnimationMovie
     class MovieFactory {
-        +createMovie(genre, id, title, duration, rating, basePrice) Movie
+        +createMovie(id, details, basePrice) Movie
     }
 
     Movie <|-- ActionMovie
@@ -130,7 +128,7 @@ classDiagram
 
 ### Runtime Walkthrough
 1. Admin submits a form: Genre = `SCI_FI`, Title = *"Orbital Horizon"*.
-2. `MovieApiHandler` calls `MovieFactory.createMovie(MovieGenre.SCI_FI, ...)` and receives a configured `SciFiMovie` without knowing its concrete class.
+2. `MovieApiHandler` calls `MovieFactory.createMovie(id, details, basePrice)` and receives a configured `SciFiMovie` without knowing its concrete class.
 3. Admin schedules it in a new `IMAX` hall -> `TheaterFactory.createTheater(TheaterType.IMAX, ...)` constructs an `IMAXHall` with its screen spec and a 10x14 seat layout.
 
 ---
@@ -312,7 +310,7 @@ ticket = new SnackAddon(ticket);     // +40 EGP
 
 ### Why We Used It
 When a seat is held, booked, or cancelled, multiple independent reactions must happen:
-1. Connected browser tabs need live seat-map updates (`LiveSeatBroadcastObserver`).
+1. Open windows need live seat-map updates (`LiveSeatBroadcastObserver`).
 2. Sessions on the showtime's waitlist should be notified when seats open up (`WaitlistNotificationObserver`).
 3. Analytics counters need to record the event (`AnalyticsAuditObserver`).
 
@@ -352,7 +350,7 @@ classDiagram
 1. User A cancels a paid booking.
 2. Seats transition from `BookedState` back to `AvailableState`.
 3. `TicketBookingSystem` calls `eventManager.notifyObservers(BookingEvent.of(BOOKING_CANCELLED, ...))`.
-4. `LiveSeatBroadcastObserver` pushes an SSE event to open browsers; `WaitlistNotificationObserver` alerts queued users; `AnalyticsAuditObserver` updates cancellation metrics.
+4. `LiveSeatBroadcastObserver` pushes an SSE event to open windows; `WaitlistNotificationObserver` alerts queued users; `AnalyticsAuditObserver` updates cancellation metrics.
 
 ---
 

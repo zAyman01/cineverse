@@ -11,13 +11,11 @@ public class DramaMovie extends Movie {
     /**
      * Creates the movie. Use {@link MovieFactory} instead of calling this directly.
      *
-     * @param id              unique catalog identifier
-     * @param title           title of the movie
-     * @param durationMinutes running time in minutes
-     * @param ageRating       age rating shown in the catalog
-     * @param basePrice       ticket price before the genre, hall and seat are applied
+     * @param id        unique catalog identifier
+     * @param details   title, running time and the other facts about the movie
+     * @param basePrice ticket price before the genre, hall and seat are applied
      */
-    public DramaMovie(String id, String title, int durationMinutes, String ageRating, double basePrice) {
-        super(MovieGenre.DRAMA, GENRE_SURCHARGE, id, title, durationMinutes, ageRating, basePrice);
+    public DramaMovie(String id, MovieDetails details, double basePrice) {
+        super(id, details, GENRE_SURCHARGE, basePrice);
     }
 }

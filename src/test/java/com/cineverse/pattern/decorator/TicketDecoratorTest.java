@@ -17,7 +17,6 @@ class TicketDecoratorTest {
     void baseTicketProperties() {
         BaseMovieTicket ticket = new BaseMovieTicket("Orbital Horizon", "C5", 150.0);
 
-        assertEquals("Orbital Horizon", ticket.getMovieName());
         assertEquals("C5", ticket.getSeatNumber());
         assertEquals("Movie: Orbital Horizon, Seat: C5", ticket.getDescription());
         assertEquals(150.0, ticket.getPrice(), 0.001);

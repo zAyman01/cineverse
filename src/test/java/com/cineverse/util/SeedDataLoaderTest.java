@@ -3,6 +3,7 @@ package com.cineverse.util;
 import com.cineverse.catalog.Catalog;
 import com.cineverse.model.Showtime;
 import com.cineverse.model.movie.Movie;
+import com.cineverse.model.movie.MovieDetails;
 import com.cineverse.model.movie.MovieGenre;
 import com.cineverse.model.theater.TheaterHall;
 import com.cineverse.model.theater.TheaterType;
@@ -11,8 +12,10 @@ import org.junit.jupiter.api.Test;
 
 import java.time.LocalDate;
 import java.util.EnumSet;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.stream.IntStream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -29,7 +32,7 @@ class SeedDataLoaderTest {
 
         assertEquals(8, catalog.getMovieCount());
         assertEquals(4, catalog.getTheaterCount());
-        assertEquals(8, catalog.getShowtimeCount());
+        assertEquals(16, catalog.getShowtimeCount());
     }
 
     @Test
@@ -49,6 +52,24 @@ class SeedDataLoaderTest {
 
         assertEquals(EnumSet.allOf(MovieGenre.class), genres);
         assertEquals(EnumSet.allOf(TheaterType.class), formats);
+    }
+
+    @Test
+    @DisplayName("No hall shows two movies at the same time, even when the schedule is full")
+    void neverUsesHallTwice() {
+        Catalog catalog = SeedDataLoader.load(LocalDate.of(2026, 12, 8));
+        List<MovieDetails> movies = IntStream.rangeClosed(1, 30)
+                .mapToObj(number -> new MovieDetails(MovieGenre.DRAMA, "Movie " + number, 100, null))
+                .toList();
+        SeedDataLoader.replaceMovies(catalog, movies, LocalDate.of(2026, 12, 8));
+
+        List<Showtime> showtimes = catalog.listShowtimes(null, null);
+        Set<String> usedHalls = new HashSet<>();
+        for (Showtime showtime : showtimes) {
+            assertTrue(usedHalls.add(showtime.getTheaterHall().getId() + " " + showtime.getStartsAt()));
+        }
+        assertEquals(30, catalog.getMovieCount());
+        assertEquals(36, showtimes.size());
     }
 
     @Test

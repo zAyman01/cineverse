@@ -4,6 +4,7 @@ import com.cineverse.model.Seat;
 import com.cineverse.model.SeatTier;
 import com.cineverse.model.Showtime;
 import com.cineverse.model.movie.Movie;
+import com.cineverse.model.movie.MovieDetails;
 import com.cineverse.model.movie.MovieFactory;
 import com.cineverse.model.movie.MovieGenre;
 import com.cineverse.model.theater.TheaterFactory;
@@ -136,7 +137,8 @@ class SeatStateTest {
     @Test
     @DisplayName("Showtime builds full seat grid matching TheaterHall dimensions and tiers")
     void showtimeGeneratesHallSeatGrid() {
-        Movie sciFi = MovieFactory.createMovie(MovieGenre.SCI_FI, "MV-005", "Orbital Horizon", 141, null, 150.0);
+        Movie sciFi = MovieFactory.createMovie("MV-005",
+                new MovieDetails(MovieGenre.SCI_FI, "Orbital Horizon", 141, null), 150.0);
 
         for (TheaterType type : TheaterFactory.supportedTypes()) {
             TheaterHall hall = TheaterFactory.createTheater(type, "TH-" + type.name(), type.getDisplayName(), "Cairo");

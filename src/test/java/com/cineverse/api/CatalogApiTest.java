@@ -54,9 +54,9 @@ class CatalogApiTest {
 
         assertEquals(200, response.statusCode());
         assertTrue(response.body().contains("\"count\": 8"));
-        assertTrue(response.body().contains("Orbital Horizon"));
+        assertTrue(response.body().contains("Interstellar"));
         assertTrue(response.body().contains("\"genreLabel\": \"Sci-Fi\""));
-        assertTrue(response.body().contains("\"label\": \"Animation\""));
+        assertTrue(response.body().contains("\"name\": \"ANIMATION\""));
     }
 
     @Test
@@ -66,10 +66,10 @@ class CatalogApiTest {
         assertEquals(200, sciFi.statusCode());
         assertTrue(sciFi.body().contains("\"count\": 2"));
 
-        HttpResponse<String> search = get("/api/movies?q=sky");
+        HttpResponse<String> search = get("/api/movies?q=nemo");
         assertEquals(200, search.statusCode());
         assertTrue(search.body().contains("\"count\": 1"));
-        assertTrue(search.body().contains("Sky Pirates"));
+        assertTrue(search.body().contains("Finding Nemo"));
     }
 
     @Test
@@ -143,8 +143,8 @@ class CatalogApiTest {
         HttpResponse<String> response = get("/api/showtimes");
 
         assertEquals(200, response.statusCode());
-        assertTrue(response.body().contains("\"count\": 8"));
-        assertTrue(response.body().contains("Orbital Horizon"));
+        assertTrue(response.body().contains("\"count\": 16"));
+        assertTrue(response.body().contains("Interstellar"));
         assertTrue(response.body().contains("IMAX Dome"));
     }
 
@@ -157,11 +157,11 @@ class CatalogApiTest {
         HttpResponse<String> created = post("/api/showtimes", body);
 
         assertEquals(201, created.statusCode());
-        assertTrue(created.body().contains("Wedding Committee"));
+        assertTrue(created.body().contains("Groundhog Day"));
         assertTrue(created.body().contains("2026-12-12T20:15"));
 
         HttpResponse<String> afterCreate = get("/api/showtimes?movieId=MV-003");
-        assertTrue(afterCreate.body().contains("\"count\": 2"));
+        assertTrue(afterCreate.body().contains("\"count\": 3"));
     }
 
     @Test

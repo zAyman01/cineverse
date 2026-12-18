@@ -78,11 +78,11 @@ class SmokeTest {
             assertTrue(showtimesResponse.body().contains("\"showtimes\""));
 
             HttpResponse<String> catalogPageResponse = client.send(
-                    HttpRequest.newBuilder(URI.create(baseUrl + "/catalog.html")).GET().build(),
+                    HttpRequest.newBuilder(URI.create(baseUrl + "/movies.html")).GET().build(),
                     HttpResponse.BodyHandlers.ofString()
             );
             assertEquals(200, catalogPageResponse.statusCode());
-            assertTrue(catalogPageResponse.body().contains("Catalog"));
+            assertTrue(catalogPageResponse.body().contains("All movies"));
         } finally {
             server.stop();
         }

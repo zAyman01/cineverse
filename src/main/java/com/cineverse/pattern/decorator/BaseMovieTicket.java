@@ -43,15 +43,6 @@ public class BaseMovieTicket implements TicketComponent {
     }
 
     /**
-     * Returns the movie title on this ticket.
-     *
-     * @return movie title
-     */
-    public String getMovieName() {
-        return movieName;
-    }
-
-    /**
      * Returns the seat label on this ticket.
      *
      * @return seat label

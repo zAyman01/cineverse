@@ -3,6 +3,7 @@ package com.cineverse.service;
 import com.cineverse.model.Seat;
 import com.cineverse.model.SeatTier;
 import com.cineverse.model.Showtime;
+import com.cineverse.model.movie.MovieDetails;
 import com.cineverse.model.movie.MovieFactory;
 import com.cineverse.model.movie.MovieGenre;
 import com.cineverse.model.theater.TheaterFactory;
@@ -30,7 +31,8 @@ class PricingServiceTest {
     /** Action movie in IMAX: 100 EGP x 1.10 genre x 1.45 hall = 159.50 EGP. */
     private final Showtime showtime = new Showtime(
             "ST-1",
-            MovieFactory.createMovie(MovieGenre.ACTION, "MV-1", "Action", 120, null, 100.0),
+            MovieFactory.createMovie("MV-1",
+                new MovieDetails(MovieGenre.ACTION, "Action", 120, null), 100.0),
             TheaterFactory.createTheater(TheaterType.IMAX, "TH-1", "IMAX", "Cairo"),
             LocalDateTime.of(2030, 1, 1, 12, 0));
     private final Seat standardSeat = new Seat("B1", "B", 1, SeatTier.STANDARD);

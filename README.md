@@ -1,6 +1,6 @@
 # CineVerse — Smart Movie Ticket Booking & Theater Management System
 
-> **Idea #10 Upgraded** | **7 GoF Design Patterns** (2 Mandatory + 5 Supporting) | **Java 17+ & Maven** | **Modern Web GUI** | **IntelliJ IDEA & Apache NetBeans Ready**
+> **Idea #10 Upgraded** | **7 GoF Design Patterns** (2 Mandatory + 5 Supporting) | **Java 17+ & Maven** | **Desktop App with Real Movies** | **IntelliJ IDEA & Apache NetBeans Ready**
 
 CineVerse upgrades the classic **Movie Ticket Booking System** into a production-inspired cinema platform featuring multi-format theaters (Standard, IMAX, VIP, 4DX), personalized recommendations, timed seat locking to prevent double-booking, dynamic pricing & payment strategies, recursive ticket add-ons, real-time seat synchronization, and a built-in **"Under the hood" panel** that shows live design pattern calls during project demos and the oral defense.
 
@@ -11,7 +11,7 @@ CineVerse upgrades the classic **Movie Ticket Booking System** into a production
 | # | Pattern | Category | Requirement | CineVerse Role | Package |
 |---|---------|----------|-------------|----------------|---------|
 | 1 | **Singleton** | Creational | **Mandatory (x2)** | `TicketBookingSystem` (central booking engine) & `SessionManager` (sessions, preferences, recommendations) | `com.cineverse.service` |
-| 2 | **Factory Method** | Creational | **Mandatory (x2)** | `MovieFactory` (Action, Comedy, Drama, Sci-Fi, Animation) & `TheaterFactory` (Standard, IMAX, VIP, 4DX) | `com.cineverse.model.movie`, `com.cineverse.model.theater` |
+| 2 | **Factory Method** | Creational | **Mandatory (x2)** | `MovieFactory` (Action, Comedy, Drama, Sci-Fi, Animation & Family) & `TheaterFactory` (Standard, IMAX, VIP, 4DX) | `com.cineverse.model.movie`, `com.cineverse.model.theater` |
 | 3 | **State** | Behavioral | Added | `SeatState` (`AvailableState`, `HeldState`, `BookedState`) enforcing timed seat locks | `com.cineverse.pattern.state` |
 | 4 | **Strategy** | Behavioral | Added | Interchangeable `PricingStrategy` (Standard, Matinee, Weekend Surge, Student, Loyalty) & `PaymentStrategy` | `com.cineverse.pattern.strategy` |
 | 5 | **Decorator** | Structural | Added | Recursive `TicketComponent` add-ons (Popcorn, 3D, VIP, Premium Seat, Snack) | `com.cineverse.pattern.decorator` |
@@ -26,7 +26,7 @@ CineVerse upgrades the classic **Movie Ticket Booking System** into a production
 1. Choose **File -> Open...** and select `pom.xml` (choose **Open as Project**).
 2. Ensure **Project SDK** is **JDK 17 or newer** (`File -> Project Structure -> Project`).
 3. Run `src/main/java/com/cineverse/Main.java`.
-4. Open `http://localhost:8080` (auto-opens in your browser).
+4. The CineVerse window opens by itself. Closing it ends the application.
 
 ### Option B: Apache NetBeans (Also Used for Final ZIP Export)
 1. Choose **File -> Open Project...** and select the `cineverse` folder (recognized automatically as a Maven project).
@@ -46,8 +46,27 @@ CineVerse upgrades the classic **Movie Ticket Booking System** into a production
 ./mvnw compile exec:java
 ```
 Optional CLI flags:
-- `--port 9090` — run on a custom port (default: `8080`)
-- `--no-browser` — start server without auto-opening the browser
+- `--port 9090`: use a fixed port (default: any free port)
+- `--no-window`: start only the server, for example to open the printed address in a browser
+
+### Real Movies
+At every start, CineVerse downloads the most popular recent movies with their posters and trailers from the public Apple iTunes service. No account or key is needed. Without internet, it shows a built-in list of real movies without posters. Halls, showtimes and prices are made up for the demo.
+
+### Pages
+| Page | What it does |
+|------|--------------|
+| **Home** | Newest movie, recommendations and the next showtimes |
+| **Movies** | All posters with filters and sorting. Click a poster to open the movie |
+| **Movie** | Story, director, trailer, showtimes and similar movies |
+| **Seats** | Live seat map, extras, price and payment |
+| **Halls** | Screen, size and next showtimes of every hall |
+| **My Bookings** | Tickets to view, print or cancel |
+| **Profile** | Preferences behind the recommendations, and switching customers |
+| **Dashboard** | Revenue, seats taken per showtime, and forms to add movies, halls and showtimes |
+
+The window fills the screen. Press F11 to hide its title bar too.
+
+Newer Java versions print a few `WARNING` lines about JavaFX at the start. They are harmless.
 
 ---
 
@@ -55,7 +74,7 @@ Optional CLI flags:
 
 ```text
 cineverse/
-├── pom.xml                          # Maven build (Java 17 target, Gson, JUnit 5)
+├── pom.xml                          # Maven build (Java 17 target, Gson, JavaFX, JUnit 5)
 ├── nbactions.xml                    # Preconfigured NetBeans Run/Debug/Profile actions
 ├── mvnw / mvnw.cmd                  # Maven Wrapper scripts
 ├── .gitignore / .gitattributes      # Cross-IDE & OS ignore + line-ending rules
@@ -71,13 +90,15 @@ cineverse/
     │   ├── java/com/cineverse/
     │   │   ├── Main.java            # Application bootstrap & CLI flags
     │   │   ├── api/                 # REST API, one handler class per subject
-    │   │   ├── catalog/             # Movies, halls & showtimes store
+    │   │   ├── catalog/             # Movies, halls & showtimes store, iTunes movie download
+    │   │   ├── desktop/             # The JavaFX window
     │   │   ├── model/               # Core entities, MovieFactory & TheaterFactory
     │   │   ├── pattern/             # State, Strategy, Decorator, Observer, Builder
     │   │   ├── service/             # Business rules: TicketBookingSystem, SessionManager, BookingService, PricingService
     │   │   ├── server/              # Embedded JDK HttpServer and static file handler
     │   │   └── util/                # Validate, Money, JsonUtil, PatternTraceLogger, SeedDataLoader
-    │   └── resources/web/           # Offline web UI: 3 pages, 1 stylesheet, small JS modules
+    │   └── resources/web/           # The pages inside the window: 8 pages, 1 stylesheet, small JS modules
+    │                                # resources/desktop/: style of the loading screen and trailer player
     └── test/java/com/cineverse/     # JUnit 5 smoke, pattern, and integration tests
 ```
 
@@ -103,8 +124,10 @@ Every class that belongs to a design pattern has a `// [Pattern: ...]` comment, 
 
 | Document | Audience | What It Covers |
 |----------|----------|----------------|
+| [Project report (PDF)](docs/CineVerse-Report.pdf) | Evaluators | Requirements, screenshots, structure, all patterns with diagrams and code, tests, limits |
+| [Presentation (PDF)](docs/CineVerse-Presentation.pdf) | Evaluators | Slides for the oral defense |
 | [01 — Project Vision & Requirements](docs/01-project-vision-and-requirements.md) | Team & Evaluators | Assignment checklist, upgraded CineVerse features, functional/non-functional specs |
-| [02 — Architecture & Tech Stack](docs/02-architecture-and-tech-stack.md) | Developers & Evaluators | Layered diagram, why Web GUI over Swing, package layout, REST/SSE API reference |
+| [02 — Architecture & Tech Stack](docs/02-architecture-and-tech-stack.md) | Developers & Evaluators | Layered diagram, how the desktop window works, package layout, REST/SSE API reference |
 | [03 — Design Patterns Blueprint](docs/03-design-patterns-blueprint.md) | Team & Evaluators | Full breakdown of all 7 patterns, Mermaid class diagrams, and runtime walkthroughs |
 | [04 — Team Roadmap & Task Split](docs/04-team-roadmap-and-task-split.md) | Team | Phase 0–5 schedule + balanced 3, 4, and 5-student ownership plans |
 | [05 — IDE & Git Guide](docs/05-ide-and-git-guide.md) | Team | IntelliJ IDEA, Apache NetBeans, Git branch workflow, and NetBeans ZIP export |

@@ -18,8 +18,8 @@ public enum MovieGenre {
     DRAMA("Drama", "PG-13"),
     /** Science fiction movies. */
     SCI_FI("Sci-Fi", "PG-13"),
-    /** Animated movies. */
-    ANIMATION("Animation", "G");
+    /** Animated and family movies. */
+    ANIMATION("Animation & Family", "G");
 
     private final String displayName;
     private final String defaultAgeRating;

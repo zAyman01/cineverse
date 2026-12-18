@@ -2,6 +2,7 @@ package com.cineverse.api;
 
 import com.cineverse.catalog.Catalog;
 import com.cineverse.model.movie.Movie;
+import com.cineverse.model.movie.MovieDetails;
 import com.cineverse.model.movie.MovieFactory;
 import com.cineverse.model.movie.MovieGenre;
 import com.cineverse.util.JsonUtil;
@@ -71,8 +72,8 @@ public final class MovieApiHandler {
         double basePrice = JsonUtil.requiredDouble(body, "basePrice");
         String ageRating = JsonUtil.optionalString(body, "ageRating");
 
-        Movie movie = catalog.addMovie(MovieFactory.createMovie(
-                genre, catalog.nextMovieId(), title, durationMinutes, ageRating, basePrice));
+        MovieDetails details = new MovieDetails(genre, title, durationMinutes, ageRating);
+        Movie movie = catalog.addMovie(MovieFactory.createMovie(catalog.nextMovieId(), details, basePrice));
         ApiSupport.sendJson(exchange, 201, MovieResponse.of(movie));
     }
 

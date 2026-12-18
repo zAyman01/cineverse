@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Profile | CineVerse</title>
+  <link rel="icon" href="/favicon.svg">
+  <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body>
+  <main>
+    <div class="page-heading">
+      <div>
+        <h1 id="profile-name">Profile</h1>
+        <p>Tell us what you like, and the Home page recommends showtimes that fit.</p>
+      </div>
+    </div>
+
+    <div class="two-columns">
+      <section class="panel" aria-labelledby="preferences-title">
+        <h2 id="preferences-title">Your preferences</h2>
+        <form class="stack" id="preferences-form">
+          <fieldset class="choices">
+            <legend>Favorite genres</legend>
+            <div id="genre-options"></div>
+          </fieldset>
+          <label class="field">
+            Preferred hall
+            <select name="preferredTheaterType"><option value="">No preference</option></select>
+          </label>
+          <label class="field">
+            Preferred seat
+            <select name="preferredSeatTier"><option value="">No preference</option></select>
+          </label>
+          <button class="button primary" type="submit">Save preferences</button>
+          <p class="message" id="preferences-message" role="status"></p>
+        </form>
+      </section>
+
+      <section class="panel" aria-labelledby="customer-title">
+        <h2 id="customer-title">Switch customer</h2>
+        <p class="hint">Each window is its own customer. Switch here, or
+          <a href="/movies.html" target="_blank" rel="noopener">open a second window</a>
+          to see two people compete for a seat.</p>
+        <form class="stack" id="session-form">
+          <label class="field">Current customer <select id="session-select"></select></label>
+          <label class="field">New customer <input id="session-name" type="text" maxlength="40" required></label>
+          <button class="button" type="submit">Add and switch</button>
+        </form>
+      </section>
+    </div>
+  </main>
+
+  <script type="module" src="/js/layout.js"></script>
+  <script type="module" src="/js/profile.js"></script>
+  <script type="module" src="/js/inspector.js"></script>
+</body>
+</html>

@@ -1,0 +1,128 @@
+/* Look of the JavaFX parts: the loading screen and the trailer player. The pages use web/css/styles.css. */
+
+.loading-screen {
+  -fx-background-color: #f3f5f9;
+  -fx-alignment: center;
+  -fx-spacing: 12px;
+  -fx-font-family: "Segoe UI";
+  -fx-font-size: 16px;
+}
+
+.loading-screen .title {
+  -fx-text-fill: #a3194a;
+  -fx-font-size: 48px;
+  -fx-font-weight: bold;
+}
+
+.trailer-player {
+  -fx-background-color: #1c1f3a;
+  -fx-font-family: "Segoe UI";
+  -fx-font-size: 16px;
+}
+
+.trailer-player .player-bar {
+  -fx-alignment: center-left;
+  -fx-padding: 14px 24px;
+  -fx-spacing: 14px;
+}
+
+.trailer-player .label {
+  -fx-text-fill: white;
+}
+
+.trailer-player .message {
+  -fx-padding: 10px 18px;
+  -fx-background-color: #1c1f3a;
+  -fx-background-radius: 6px;
+}
+
+.trailer-player .title {
+  -fx-font-size: 24px;
+  -fx-font-weight: bold;
+}
+
+.trailer-player .button {
+  -fx-min-width: 44px;
+  -fx-min-height: 44px;
+  -fx-padding: 0;
+  -fx-background-color: transparent;
+  -fx-background-radius: 22px;
+  -fx-cursor: hand;
+}
+
+.trailer-player .button:hover {
+  -fx-background-color: rgba(255, 255, 255, 0.16);
+}
+
+.trailer-player .play-button {
+  -fx-background-color: #a3194a;
+}
+
+.trailer-player .play-button:hover {
+  -fx-background-color: #7f1038;
+}
+
+.trailer-player .close-button {
+  -fx-padding: 0 16px;
+  -fx-background-color: white;
+  -fx-background-radius: 6px;
+  -fx-text-fill: #1b2138;
+  -fx-font-weight: bold;
+}
+
+.trailer-player .close-button:hover {
+  -fx-background-color: #d8dde8;
+}
+
+.trailer-player .button:focus-visible {
+  -fx-border-color: #f2b33d;
+  -fx-border-radius: 22px;
+  -fx-border-width: 3px;
+}
+
+.trailer-player .close-button:focus-visible {
+  -fx-border-radius: 6px;
+}
+
+.trailer-player .icon {
+  -fx-fill: white;
+}
+
+.trailer-player .progress-bar {
+  -fx-pref-height: 6px;
+  -fx-min-height: 6px;
+  -fx-max-height: 6px;
+}
+
+.trailer-player .progress-bar .track {
+  -fx-background-color: rgba(255, 255, 255, 0.3);
+  -fx-background-radius: 3px;
+}
+
+.trailer-player .progress-bar .bar {
+  -fx-padding: 3px;
+  -fx-background-color: #f2b33d;
+  -fx-background-insets: 0;
+  -fx-background-radius: 3px;
+}
+
+.trailer-player .slider {
+  -fx-cursor: hand;
+}
+
+.trailer-player .slider .track {
+  -fx-background-color: transparent;
+}
+
+.trailer-player .slider .thumb {
+  -fx-padding: 8px;
+  -fx-background-color: white;
+  -fx-background-insets: 0;
+  -fx-background-radius: 8px;
+}
+
+.trailer-player .slider:focus-visible .thumb {
+  -fx-background-color: #f2b33d, white;
+  -fx-background-insets: -3px, 0;
+  -fx-background-radius: 11px, 8px;
+}

@@ -56,7 +56,10 @@ public class Showtime {
         return Collections.unmodifiableMap(seats);
     }
 
-    /** First two seats are accessible, VIP halls have only recliners, and other halls end with a recliner and a couple row. */
+    /**
+     * The first two seats are accessible. A VIP hall has only recliners. Every other hall ends with a
+     * row of recliners and a row of couple seats.
+     */
     private static SeatTier chooseTier(TheaterHall hall, int rowIndex, int seatNumber) {
         int lastRow = hall.getRowCount() - 1;
         if (rowIndex == 0 && seatNumber <= ACCESSIBLE_SEATS) {

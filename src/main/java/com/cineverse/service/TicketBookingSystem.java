@@ -16,7 +16,6 @@ import com.cineverse.pattern.observer.BookingEventType;
 import com.cineverse.pattern.observer.LiveSeatBroadcastObserver;
 import com.cineverse.pattern.observer.WaitlistNotificationObserver;
 import com.cineverse.pattern.strategy.PaymentStrategy;
-import com.cineverse.pattern.strategy.PricingStrategy;
 import com.cineverse.util.PatternTraceLogger;
 import com.cineverse.util.SeedDataLoader;
 import com.cineverse.util.Validate;
@@ -197,19 +196,12 @@ public class TicketBookingSystem {
     /**
      * Calculates the price of an order without holding or charging anything.
      *
-     * @param showtimeId      showtime identifier
-     * @param seatIds         seat labels; repeated labels count once
-     * @param pricingStrategy pricing rule for every seat
-     * @param addOnKeys       add-ons for every ticket, see {@link AddOn}; {@code null} means none
+     * @param order seats, pricing rule and add-ons
      * @return itemized price
      */
-    public PriceQuote previewPrice(
-            String showtimeId,
-            List<String> seatIds,
-            PricingStrategy pricingStrategy,
-            List<String> addOnKeys) {
-        Showtime showtime = requireShowtime(showtimeId);
-        return priceOrder(showtime, findSeats(showtime, seatIds), pricingStrategy, addOnKeys).quote();
+    public PriceQuote previewPrice(TicketOrder order) {
+        Showtime showtime = requireShowtime(order.showtimeId());
+        return calculatePrice(order, showtime, findSeats(showtime, order.seatIds())).quote();
     }
 
     /**
@@ -218,42 +210,34 @@ public class TicketBookingSystem {
      *
      * <p>If the payment fails, the seats stay held with the time they had left.
      *
-     * @param showtimeId      showtime identifier
+     * @param order           seats, pricing rule and add-ons
      * @param sessionId       session that holds the seats
      * @param customerName    name of the paying customer
-     * @param seatIds         seat labels; repeated labels count once
-     * @param pricingStrategy pricing rule for every seat
-     * @param addOnKeys       add-ons for every ticket, see {@link AddOn}; {@code null} means none
      * @param paymentStrategy payment method to charge
      * @return the confirmed booking with its receipt
      * @throws IllegalArgumentException if a value is invalid or the payment is refused
      * @throws IllegalStateException    if the session does not hold every seat
      */
     public BookingConfirmation confirmBooking(
-            String showtimeId,
-            String sessionId,
-            String customerName,
-            List<String> seatIds,
-            PricingStrategy pricingStrategy,
-            List<String> addOnKeys,
-            PaymentStrategy paymentStrategy) {
-        Showtime showtime = requireShowtime(showtimeId);
+            TicketOrder order, String sessionId, String customerName, PaymentStrategy paymentStrategy) {
+        Showtime showtime = requireShowtime(order.showtimeId());
         String session = Validate.requireText(sessionId, "Session ID");
         String customer = Validate.requireText(customerName, "Customer name");
         Validate.requirePresent(paymentStrategy, "Payment strategy");
-        List<Seat> seats = findSeats(showtime, seatIds);
+        List<Seat> seats = findSeats(showtime, order.seatIds());
 
         BookingConfirmation confirmation;
         synchronized (showtime) {
             requireHeldBy(session, seats);
-            PricingService.PricedOrder order = priceOrder(showtime, seats, pricingStrategy, addOnKeys);
+            PricingService.PricedOrder pricedOrder = calculatePrice(order, showtime, seats);
             Booking booking = new BookingBuilder()
                     .customerName(customer)
-                    .ticket(order.ticket())
+                    .ticket(pricedOrder.ticket())
                     .paymentMethod(paymentStrategy.getMethodName())
                     .status(BookingStatus.CONFIRMED)
                     .build();
-            PaymentReceipt receipt = bookAndPay(seats, session, customer, order.quote().total(), paymentStrategy);
+            PaymentReceipt receipt = bookAndPay(
+                    seats, session, customer, pricedOrder.quote().total(), paymentStrategy);
             confirmation = new BookingConfirmation(booking, showtime.getId(), session,
                     seats.stream().map(Seat::getSeatId).toList(), receipt);
             bookings.put(booking.getBookingId(), confirmation);
@@ -384,10 +368,11 @@ public class TicketBookingSystem {
 
     // ---------- Helpers ----------
 
-    private static PricingService.PricedOrder priceOrder(
-            Showtime showtime, List<Seat> seats, PricingStrategy pricingStrategy, List<String> addOnKeys) {
-        List<AddOn> addOns = addOnKeys == null ? List.of() : addOnKeys.stream().map(AddOn::fromKey).toList();
-        return new PricingService(pricingStrategy).priceOrder(showtime, seats, addOns);
+    private static PricingService.PricedOrder calculatePrice(TicketOrder order, Showtime showtime, List<Seat> seats) {
+        List<AddOn> addOns = order.addOnKeys() == null
+                ? List.of()
+                : order.addOnKeys().stream().map(AddOn::fromKey).toList();
+        return new PricingService(order.pricingStrategy()).priceOrder(showtime, seats, addOns);
     }
 
     /**
